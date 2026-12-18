@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Carnet de Caisse & Relance Express — FCFA</title>
+  <title>Carnet de Caisse & Relance Express</title>
   <!-- Tailwind CSS via CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Police Inter -->
@@ -12,7 +12,12 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
   <style>
-    * { box-sizing: border-box; }
+    :root {
+      --emerald-main: #059669;
+      --emerald-dark: #047857;
+      --gold-accent: #f59e0b;
+    }
+
     body {
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
       background-color: #f1f5f9;
@@ -20,1040 +25,986 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    /* Barres de défilement discrètes */
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
 
-    /* Impression propre du reçu uniquement */
+    /* Styles d'impression format ticket de caisse */
     @media print {
-      body * { visibility: hidden !important; }
-      #receiptPrintArea, #receiptPrintArea * { visibility: visible !important; }
+      body * {
+        visibility: hidden;
+      }
+      #receiptPrintArea,
+      #receiptPrintArea * {
+        visibility: visible;
+      }
       #receiptPrintArea {
-        position: fixed !important;
-        inset: 0 !important;
+        position: fixed;
+        top: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 80mm;
+        max-width: 100%;
         background: #ffffff !important;
-        padding: 20px !important;
-        box-shadow: none !important;
+        padding: 12px !important;
         border: none !important;
-        margin: 0 auto !important;
-        max-width: 360px !important;
+        box-shadow: none !important;
+      }
+      .no-print {
+        display: none !important;
       }
     }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- Conteneur de notifications (remplace alert()) -->
-  <div id="toastContainer" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[120] flex flex-col gap-2 w-[92%] max-w-sm pointer-events-none"></div>
+  <!-- Conteneur Toast (remplace alert/confirm) -->
+  <div id="toastContainer" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[120] flex flex-col gap-2 w-[92%] max-w-sm pointer-events-none no-print"></div>
 
-  <!-- ===================== EN-TÊTE BOUTIQUE ===================== -->
-  <header class="sticky top-0 z-40 bg-emerald-900 text-white shadow-md">
-    <div class="max-w-5xl mx-auto px-3 sm:px-6 py-3 flex items-center justify-between gap-3">
+  <!-- 1) EN-TÊTE -->
+  <header class="sticky top-0 z-40 bg-[#047857] text-white shadow-lg no-print">
+    <div class="max-w-5xl mx-auto px-3 sm:px-6 py-3 flex items-center justify-between gap-2">
       <div class="flex items-center gap-3 min-w-0">
-        <div class="w-11 h-11 rounded-2xl bg-emerald-700/90 border border-emerald-500/40 flex items-center justify-center shrink-0 shadow-inner">
-          <!-- Icône Portefeuille / Caisse (SVG) -->
-          <svg class="w-6 h-6 text-emerald-100" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
+        <!-- Logo SVG inline -->
+        <div class="w-11 h-11 rounded-2xl bg-[#059669] border-2 border-[#f59e0b]/80 flex items-center justify-center shrink-0 shadow-md">
+          <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+            <path d="M9 10l2 2 4-4" stroke="#f59e0b"></path>
           </svg>
         </div>
         <div class="min-w-0">
           <h1 id="headerShopName" class="text-sm sm:text-base font-extrabold tracking-tight truncate">
-            Boutique Exemple — Man
+            Boutique La Grâce
           </h1>
-          <p id="headerShopMeta" class="text-[11px] sm:text-xs text-emerald-200 truncate">
-            Wave: 07 49 85 06 96 • OM: 07 49 85 06 96
+          <p id="headerMeta" class="text-[11px] sm:text-xs text-emerald-100 truncate">
+            Man, Côte d'Ivoire • Vendredi 18 décembre 2026
           </p>
         </div>
       </div>
 
       <button id="openSettingsBtn" type="button"
-        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-700 border border-emerald-600/50 text-xs sm:text-sm font-semibold transition active:scale-95 shrink-0"
-        title="Paramètres de la boutique">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
-          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-white text-xs sm:text-sm font-bold transition active:scale-95 shrink-0"
+        title="Paramètres">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
         </svg>
         <span class="hidden sm:inline">Paramètres</span>
       </button>
     </div>
   </header>
 
-  <!-- ===================== CONTENU PRINCIPAL ===================== -->
-  <main class="flex-1 max-w-5xl mx-auto w-full px-3 sm:px-6 py-4 sm:py-6 space-y-5">
+  <main class="flex-1 max-w-5xl mx-auto w-full px-3 sm:px-6 py-4 sm:py-6 space-y-5 no-print">
 
-    <!-- TABLEAU DE BORD (CLÔTURE DU JOUR) -->
-    <section class="space-y-3">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div>
-          <h2 class="text-base font-extrabold text-slate-900">Tableau de bord & Clôture du jour</h2>
-          <p id="todayDateLabel" class="text-xs text-slate-500">Aujourd'hui</p>
-        </div>
-        <button id="dailyCloseWhatsappBtn" type="button"
-          class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm transition active:scale-95">
-          <span>📲</span>
-          <span>Clôture du jour (WhatsApp)</span>
-        </button>
-      </div>
-
-      <!-- 4 cartes synthétiques -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <!-- Carte 1 : Total encaissé aujourd'hui -->
-        <div class="bg-white rounded-2xl border border-emerald-200 p-4 shadow-sm">
-          <p class="text-[11px] font-bold uppercase tracking-wide text-emerald-700">Encaissé aujourd'hui</p>
-          <p id="statPaidToday" class="text-2xl font-extrabold text-emerald-900 mt-1">0 FCFA</p>
-          <p class="text-[11px] text-slate-500 mt-1">Ventes payées & dettes soldées</p>
-        </div>
-
-        <!-- Carte 2 : Total crédits en cours -->
-        <div class="bg-white rounded-2xl border border-amber-200 p-4 shadow-sm">
-          <p class="text-[11px] font-bold uppercase tracking-wide text-amber-700">Crédits en cours</p>
-          <p id="statPendingCredits" class="text-2xl font-extrabold text-amber-600 mt-1">0 FCFA</p>
-          <p id="statPendingCount" class="text-[11px] text-slate-500 mt-1">0 client(s) en attente</p>
-        </div>
-
-        <!-- Carte 3 : Détail par moyen de paiement -->
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-          <p class="text-[11px] font-bold uppercase tracking-wide text-slate-500">Détail paiements (jour)</p>
-          <div id="statByMethod" class="mt-1.5 grid grid-cols-2 gap-x-2 gap-y-1 text-[11px] font-semibold text-slate-700">
-            <!-- Injecté en JS -->
+    <!-- 2) TABLEAU DE BORD (KPIs) -->
+    <section aria-label="Tableau de bord du jour" class="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
+      <!-- Bloc Encaissé du jour + Détails paiements -->
+      <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Encaissé du jour</p>
+            <p id="kpiTodayTotal" class="text-2xl sm:text-3xl font-extrabold text-[#047857] mt-0.5">0 FCFA</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="kpiTodayOps" class="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-[#047857] text-xs font-bold">
+              0 opération(s)
+            </span>
+            <button id="closingWaBtn" type="button"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#f59e0b] hover:bg-amber-600 text-slate-950 text-xs font-extrabold shadow-sm transition active:scale-95">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+              </svg>
+              <span>Clôture du jour</span>
+            </button>
           </div>
         </div>
 
-        <!-- Carte 4 : Nombre d'opérations du jour -->
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-          <p class="text-[11px] font-bold uppercase tracking-wide text-slate-500">Opérations du jour</p>
-          <p id="statOpsToday" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
-          <p id="statTotalOps" class="text-[11px] text-slate-500 mt-1">Total historique : 0</p>
+        <!-- Détail par moyen de paiement -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-slate-100">
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-2.5">
+            <p class="text-[11px] font-semibold text-slate-500">Espèces</p>
+            <p id="kpiCash" class="text-xs sm:text-sm font-extrabold text-slate-900 mt-0.5">0 F</p>
+          </div>
+          <div class="rounded-xl bg-sky-50 border border-sky-200 p-2.5">
+            <p class="text-[11px] font-semibold text-sky-700">Wave</p>
+            <p id="kpiWave" class="text-xs sm:text-sm font-extrabold text-slate-900 mt-0.5">0 F</p>
+          </div>
+          <div class="rounded-xl bg-orange-50 border border-orange-200 p-2.5">
+            <p class="text-[11px] font-semibold text-orange-700">Orange Money</p>
+            <p id="kpiOrange" class="text-xs sm:text-sm font-extrabold text-slate-900 mt-0.5">0 F</p>
+          </div>
+          <div class="rounded-xl bg-amber-50 border border-amber-200 p-2.5">
+            <p class="text-[11px] font-semibold text-amber-800">Trésor Money</p>
+            <p id="kpiTresor" class="text-xs sm:text-sm font-extrabold text-slate-900 mt-0.5">0 F</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bloc Crédits en cours -->
+      <div class="bg-gradient-to-br from-[#047857] to-[#059669] text-white rounded-2xl p-4 shadow-md flex flex-col justify-between border border-emerald-400/20">
+        <div>
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-100">Crédits en cours</p>
+            <span class="w-2.5 h-2.5 rounded-full bg-[#f59e0b]"></span>
+          </div>
+          <p id="kpiCreditsTotal" class="text-2xl sm:text-3xl font-extrabold text-white mt-1">0 FCFA</p>
+        </div>
+        <div class="mt-3 pt-2.5 border-t border-white/20 flex items-center justify-between text-xs">
+          <span id="kpiCreditsCount" class="font-semibold text-emerald-50">0 client(s)</span>
+          <button id="goToCreditsBtn" type="button"
+            class="px-3 py-1 rounded-lg bg-[#f59e0b] hover:bg-amber-400 text-slate-950 font-extrabold transition">
+            Relancer
+          </button>
         </div>
       </div>
     </section>
 
-    <!-- NAVIGATION PAR 3 ONGLETS -->
-    <nav class="bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-1 overflow-x-auto no-scrollbar">
-      <button type="button" data-tab="new"
-        class="app-tab flex-1 min-w-[130px] py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition">
-        ➕ Nouvelle opération
+    <!-- 3) NAVIGATION PAR 3 ONGLETS -->
+    <nav aria-label="Navigation principale" class="bg-white rounded-2xl border border-slate-200 p-1.5 shadow-sm grid grid-cols-3 gap-1.5">
+      <button type="button" data-tab="new" class="nav-tab py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 transition">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+        <span class="truncate">Nouvelle opération</span>
       </button>
-      <button type="button" data-tab="credits"
-        class="app-tab flex-1 min-w-[130px] py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition inline-flex items-center justify-center gap-1.5">
-        <span>⏳ Crédits en cours</span>
-        <span id="creditsTabBadge" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-extrabold">0</span>
+      <button type="button" data-tab="credits" class="nav-tab py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 transition">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <polyline points="12 6 12 12 16 14"></polyline>
+        </svg>
+        <span class="truncate">Crédits</span>
+        <span id="creditsBadge" class="hidden sm:inline-flex px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#f59e0b] text-slate-950">0</span>
       </button>
-      <button type="button" data-tab="history"
-        class="app-tab flex-1 min-w-[130px] py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition">
-        🧾 Historique & Reçus
+      <button type="button" data-tab="history" class="nav-tab py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 transition">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+          <line x1="16" y1="13" x2="8" y2="13"></line>
+          <line x1="16" y1="17" x2="8" y2="17"></line>
+        </svg>
+        <span class="truncate">Historique</span>
       </button>
     </nav>
 
-    <!-- ===================== ONGLET 1 : NOUVELLE OPÉRATION ===================== -->
-    <section id="tab-new" class="app-tab-panel bg-white rounded-3xl border border-slate-200 p-4 sm:p-6 shadow-sm">
+    <!-- (a) ONGLET : NOUVELLE OPÉRATION -->
+    <section id="tab-new" class="tab-panel bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6">
       <div class="mb-4">
-        <h3 class="text-base font-extrabold text-slate-900">Enregistrer une vente ou un crédit</h3>
-        <p class="text-xs text-slate-500">Saisie rapide en 5 secondes — reçu instantané généré automatiquement.</p>
+        <h2 class="text-base font-extrabold text-slate-900">Enregistrer une vente ou un crédit</h2>
+        <p class="text-xs text-slate-500">Le reçu ticket s'ouvre automatiquement après l'enregistrement.</p>
       </div>
 
-      <form id="newOpForm" class="space-y-4">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <form id="opForm" class="space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
-            <label for="opCustomerName" class="block text-xs font-bold text-slate-700 mb-1">Nom du client *</label>
-            <input id="opCustomerName" type="text" required placeholder="Ex: Koné Moussa"
-              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600" />
+            <label for="opClient" class="block text-xs font-bold text-slate-700 mb-1">Nom du client *</label>
+            <input id="opClient" type="text" required placeholder="Ex: Koné Moussa"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#059669]/30 focus:border-[#059669]" />
           </div>
-
           <div>
-            <label for="opCustomerPhone" class="block text-xs font-bold text-slate-700 mb-1">Téléphone WhatsApp *</label>
-            <input id="opCustomerPhone" type="tel" required value="225" placeholder="2250700000000"
-              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600" />
-            <p class="text-[11px] text-slate-400 mt-1">Conservez l'indicatif 225 pour les relances WhatsApp.</p>
+            <label for="opPhone" class="block text-xs font-bold text-slate-700 mb-1">Téléphone WhatsApp</label>
+            <input id="opPhone" type="tel" placeholder="Ex: 0701020304"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#059669]/30 focus:border-[#059669]" />
           </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div class="sm:col-span-2">
-            <label for="opDescription" class="block text-xs font-bold text-slate-700 mb-1">Description / Articles *</label>
-            <input id="opDescription" type="text" required placeholder="Ex: 2 sacs de riz 25kg, huile 5L..."
-              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600" />
+          <div>
+            <label for="opDesc" class="block text-xs font-bold text-slate-700 mb-1">Description / Articles *</label>
+            <input id="opDesc" type="text" required placeholder="Ex: 2 sacs de riz, 1 bidon d'huile"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#059669]/30 focus:border-[#059669]" />
           </div>
-
           <div>
             <label for="opAmount" class="block text-xs font-bold text-slate-700 mb-1">Montant (FCFA) *</label>
             <input id="opAmount" type="number" min="1" step="1" required placeholder="Ex: 15000"
-              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold text-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600" />
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm font-extrabold text-[#047857] focus:outline-none focus:ring-2 focus:ring-[#059669]/30 focus:border-[#059669]" />
           </div>
         </div>
 
-        <!-- Statut : Payé vs À crédit -->
-        <div class="space-y-2">
-          <span class="block text-xs font-bold text-slate-700">Statut de l'opération</span>
-          <div class="grid grid-cols-2 gap-3">
-            <label class="cursor-pointer">
-              <input type="radio" name="opStatus" value="paid" checked class="sr-only peer" />
-              <div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-emerald-600 peer-checked:bg-emerald-50 text-center transition">
-                <span class="block text-sm font-extrabold text-slate-800 peer-checked:text-emerald-900">✅ Payé immédiatement</span>
-                <span class="block text-[11px] text-slate-500">Entre dans la caisse</span>
-              </div>
-            </label>
-            <label class="cursor-pointer">
-              <input type="radio" name="opStatus" value="credit" class="sr-only peer" />
-              <div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-amber-500 peer-checked:bg-amber-50 text-center transition">
-                <span class="block text-sm font-extrabold text-slate-800">⏳ À crédit</span>
-                <span class="block text-[11px] text-slate-500">À relancer plus tard</span>
-              </div>
-            </label>
+        <!-- Statut Payé / À crédit -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
+          <div>
+            <p class="text-xs font-bold text-slate-700 mb-1.5">Statut de l'opération *</p>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" data-status="paid" class="status-btn py-2.5 rounded-xl border-2 text-xs font-extrabold transition">
+                Payé
+              </button>
+              <button type="button" data-status="credit" class="status-btn py-2.5 rounded-xl border-2 text-xs font-extrabold transition">
+                À crédit
+              </button>
+            </div>
+          </div>
+
+          <!-- Moyen de paiement si Payé -->
+          <div id="paymentMethodWrapper">
+            <label for="opMethod" class="block text-xs font-bold text-slate-700 mb-1.5">Moyen de paiement</label>
+            <select id="opMethod"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm font-semibold focus:outline-none focus:border-[#059669]">
+              <option value="Espèces">Espèces</option>
+              <option value="Wave">Wave</option>
+              <option value="Orange Money">Orange Money</option>
+              <option value="Trésor Money">Trésor Money</option>
+            </select>
           </div>
         </div>
 
-        <!-- Moyen de paiement (affiché si Payé) -->
-        <div id="paymentMethodWrapper" class="space-y-2">
-          <label for="opPaymentMethod" class="block text-xs font-bold text-slate-700">Moyen de paiement</label>
-          <select id="opPaymentMethod"
-            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600">
-            <option value="Espèces">💵 Espèces</option>
-            <option value="Wave">🌊 Wave</option>
-            <option value="Orange Money">🟠 Orange Money</option>
-            <option value="Trésor Money">🏦 Trésor Money</option>
-          </select>
-        </div>
-
-        <div class="pt-2 flex flex-col sm:flex-row gap-3">
-          <button type="submit"
-            class="flex-1 py-3.5 px-5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-sm shadow-md transition active:scale-[0.99]">
-            Enregistrer & Générer le reçu
-          </button>
-        </div>
+        <button type="submit"
+          class="w-full py-3.5 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-sm font-extrabold shadow-md transition active:scale-[0.99] flex items-center justify-center gap-2">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+          <span>Enregistrer et générer le reçu</span>
+        </button>
       </form>
     </section>
 
-    <!-- ===================== ONGLET 2 : CRÉDITS EN COURS ===================== -->
-    <section id="tab-credits" class="app-tab-panel hidden space-y-4">
-      <div class="bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 shadow-sm flex flex-col sm:flex-row sm:items-center gap-3">
-        <div class="relative flex-1">
-          <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">🔎</span>
-          <input id="creditSearchInput" type="search" placeholder="Rechercher un client débiteur..."
-            class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:border-amber-500" />
+    <!-- (b) ONGLET : CRÉDITS EN COURS -->
+    <section id="tab-credits" class="tab-panel hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-extrabold text-slate-900">Crédits en cours</h2>
+          <p class="text-xs text-slate-500">Relancez vos clients poliment sur WhatsApp en un clic.</p>
         </div>
-        <div class="text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 px-3 py-2 rounded-xl text-center">
-          Total dû : <span id="creditsTabTotal">0 FCFA</span>
-        </div>
+        <span id="creditsTabSummary" class="px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-extrabold">
+          Total : 0 FCFA
+        </span>
       </div>
 
-      <div id="creditsList" class="space-y-3">
-        <!-- Cartes crédits injectées en JS -->
+      <div id="creditsList" class="space-y-3"></div>
+      <div id="creditsEmpty" class="hidden text-center py-10 border border-dashed border-slate-300 rounded-2xl">
+        <p class="text-sm font-bold text-slate-700">Aucun crédit en cours 🎉</p>
+        <p class="text-xs text-slate-500 mt-0.5">Tous vos clients sont à jour de paiement.</p>
       </div>
     </section>
 
-    <!-- ===================== ONGLET 3 : HISTORIQUE & REÇUS ===================== -->
-    <section id="tab-history" class="app-tab-panel hidden space-y-4">
-      <div class="bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 shadow-sm space-y-3">
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-          <input id="historySearchInput" type="search" placeholder="Rechercher par nom ou reçu..."
-            class="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:border-emerald-600" />
-          <select id="historyStatusFilter"
-            class="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-medium focus:outline-none focus:border-emerald-600">
-            <option value="all">Statut : Tout</option>
-            <option value="paid">Payé uniquement</option>
-            <option value="credit">À crédit uniquement</option>
-          </select>
-          <select id="historyMethodFilter"
-            class="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-medium focus:outline-none focus:border-emerald-600">
-            <option value="all">Paiement : Tout</option>
+    <!-- (c) ONGLET : HISTORIQUE & REÇUS -->
+    <section id="tab-history" class="tab-panel hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <div class="relative sm:col-span-1">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input id="histSearch" type="search" placeholder="Nom ou article..."
+            class="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm focus:outline-none focus:border-[#059669]" />
+        </div>
+        <select id="histStatusFilter" class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-semibold">
+          <option value="all">Tous les statuts</option>
+          <option value="paid">Payés uniquement</option>
+          <option value="credit">À crédit uniquement</option>
+        </select>
+        <select id="histMethodFilter" class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-semibold">
+          <option value="all">Tous les paiements</option>
+          <option value="Espèces">Espèces</option>
+          <option value="Wave">Wave</option>
+          <option value="Orange Money">Orange Money</option>
+          <option value="Trésor Money">Trésor Money</option>
+        </select>
+      </div>
+
+      <div id="historyList" class="space-y-2.5"></div>
+      <div id="historyEmpty" class="hidden text-center py-10 border border-dashed border-slate-300 rounded-2xl">
+        <p class="text-sm font-bold text-slate-700">Aucune opération trouvée</p>
+        <p class="text-xs text-slate-500 mt-0.5">Essayez un autre mot-clé ou réinitialisez les filtres.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="max-w-5xl mx-auto w-full px-4 py-5 text-center text-[11px] text-slate-400 no-print">
+    Carnet de Caisse & Relance Express • 100% hors ligne (données stockées localement sur cet appareil)
+  </footer>
+
+  <!-- ===================== MODALE : MARQUER PAYÉ ===================== -->
+  <div id="markPaidModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-[2px] no-print">
+    <div class="bg-white rounded-3xl w-full max-w-sm shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900">Encaisser ce crédit</h3>
+        <button id="closeMarkPaidBtn" type="button" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold">✕</button>
+      </div>
+      <div class="p-5 space-y-4">
+        <p id="markPaidInfo" class="text-xs sm:text-sm text-slate-700 bg-slate-50 border border-slate-200 rounded-xl p-3 font-medium"></p>
+        <div>
+          <label for="markPaidMethod" class="block text-xs font-bold text-slate-700 mb-1">Moyen de paiement reçu</label>
+          <select id="markPaidMethod" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm font-semibold">
             <option value="Espèces">Espèces</option>
             <option value="Wave">Wave</option>
             <option value="Orange Money">Orange Money</option>
             <option value="Trésor Money">Trésor Money</option>
           </select>
         </div>
-      </div>
-
-      <div id="historyList" class="space-y-2.5">
-        <!-- Historique injecté en JS -->
-      </div>
-    </section>
-  </main>
-
-  <footer class="max-w-5xl mx-auto w-full px-4 py-5 text-center text-[11px] text-slate-400">
-    Carnet de Caisse & Relance Express • Sauvegarde locale automatique (fonctionne hors ligne)
-  </footer>
-
-  <!-- ===================== MODALE : MARQUER PAYÉ ===================== -->
-  <div id="settleModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-[2px]">
-    <div class="bg-white rounded-3xl w-full max-w-sm shadow-2xl overflow-hidden">
-      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-emerald-50">
-        <h3 class="font-extrabold text-emerald-950 text-base">Solder le crédit</h3>
-        <button id="closeSettleBtn" type="button" class="w-8 h-8 rounded-xl bg-white hover:bg-slate-100 font-bold text-slate-700">✕</button>
-      </div>
-      <div class="p-5 space-y-4">
-        <p id="settleSummaryText" class="text-sm text-slate-700"></p>
-        <div>
-          <label for="settlePaymentMethod" class="block text-xs font-bold text-slate-700 mb-1">Moyen de paiement reçu</label>
-          <select id="settlePaymentMethod"
-            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm font-semibold focus:outline-none focus:border-emerald-600">
-            <option value="Espèces">💵 Espèces</option>
-            <option value="Wave">🌊 Wave</option>
-            <option value="Orange Money">🟠 Orange Money</option>
-            <option value="Trésor Money">🏦 Trésor Money</option>
-          </select>
-        </div>
-        <div class="flex gap-2">
-          <button id="cancelSettleBtn" type="button"
-            class="flex-1 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-50">
-            Annuler
-          </button>
-          <button id="confirmSettleBtn" type="button"
-            class="flex-1 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-sm">
-            Confirmer le paiement
-          </button>
-        </div>
+        <button id="confirmMarkPaidBtn" type="button"
+          class="w-full py-3 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-sm font-extrabold">
+          Confirmer le paiement
+        </button>
       </div>
     </div>
   </div>
 
   <!-- ===================== MODALE : CONFIRMATION SUPPRESSION ===================== -->
-  <div id="deleteModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-[2px]">
-    <div class="bg-white rounded-3xl w-full max-w-sm shadow-2xl p-5 space-y-4 text-center">
-      <div class="w-12 h-12 rounded-2xl bg-red-100 text-red-600 text-2xl flex items-center justify-center mx-auto">🗑️</div>
-      <div>
-        <h3 class="font-extrabold text-slate-900">Supprimer cette opération ?</h3>
-        <p id="deleteSummaryText" class="text-xs text-slate-500 mt-1"></p>
+  <div id="deleteModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-[2px] no-print">
+    <div class="bg-white rounded-3xl w-full max-w-sm shadow-2xl overflow-hidden p-5 space-y-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+            <path d="M10 11v6M14 11v6"></path>
+          </svg>
+        </div>
+        <div>
+          <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Supprimer cette opération ?</h3>
+          <p id="deleteModalInfo" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
       </div>
       <div class="flex gap-2">
-        <button id="cancelDeleteBtn" type="button" class="flex-1 py-2.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-700">Annuler</button>
-        <button id="confirmDeleteBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-xs font-bold text-white">Supprimer</button>
+        <button id="cancelDeleteBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">
+          Annuler
+        </button>
+        <button id="confirmDeleteBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">
+          Supprimer
+        </button>
       </div>
     </div>
   </div>
 
-  <!-- ===================== MODALE : REÇU INSTANTANÉ ===================== -->
+  <!-- ===================== MODALE : REÇU TICKET IMPRIMABLE ===================== -->
   <div id="receiptModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-slate-900/65 backdrop-blur-[2px]">
-    <div class="bg-white rounded-3xl w-full max-w-sm shadow-2xl overflow-hidden">
-      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-        <h3 class="font-extrabold text-slate-900 text-sm">Reçu instantané</h3>
-        <button id="closeReceiptBtn" type="button" class="w-8 h-8 rounded-xl bg-white border border-slate-200 font-bold">✕</button>
+    <div class="bg-white rounded-3xl w-full max-w-md shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between no-print">
+        <h3 class="text-base font-extrabold text-slate-900">Reçu de caisse</h3>
+        <button id="closeReceiptBtn" type="button" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold">✕</button>
       </div>
 
-      <!-- Zone imprimable (format ticket) -->
-      <div id="receiptPrintArea" class="p-5 font-mono text-xs text-slate-800 space-y-3 bg-white">
-        <div class="text-center border-b border-dashed border-slate-300 pb-3">
-          <p id="rcpShopName" class="font-sans font-extrabold text-base text-slate-900">Boutique Exemple</p>
-          <p id="rcpShopCity" class="text-[11px] text-slate-500">Man, Côte d'Ivoire</p>
-          <p id="rcpShopPhone" class="text-[11px] text-slate-500">Tél : 05 44 32 79 10</p>
-        </div>
-
-        <div class="space-y-1 border-b border-dashed border-slate-300 pb-3">
-          <div class="flex justify-between"><span>Reçu N° :</span><strong id="rcpNumber">REC-0001</strong></div>
-          <div class="flex justify-between"><span>Date :</span><span id="rcpDate">--</span></div>
-          <div class="flex justify-between"><span>Client :</span><strong id="rcpClient">--</strong></div>
-          <div class="flex justify-between"><span>Tél :</span><span id="rcpClientPhone">--</span></div>
-        </div>
-
-        <div class="border-b border-dashed border-slate-300 pb-3">
-          <p class="text-[11px] text-slate-500 mb-1">Détail / Articles :</p>
-          <p id="rcpDesc" class="font-sans font-semibold text-sm text-slate-900">--</p>
-        </div>
-
-        <div class="space-y-1.5">
-          <div class="flex justify-between items-center text-sm">
-            <span class="font-sans font-bold">TOTAL :</span>
-            <strong id="rcpAmount" class="font-sans text-lg text-emerald-900">0 FCFA</strong>
+      <!-- Zone ticket imprimable -->
+      <div id="receiptPrintArea" class="p-5">
+        <div class="rounded-2xl border-2 border-dashed border-slate-300 bg-white p-4 space-y-3 font-mono text-xs text-slate-800">
+          <div class="text-center border-b border-dashed border-slate-300 pb-2.5">
+            <p id="rcptShop" class="text-sm font-extrabold uppercase text-slate-900">BOUTIQUE</p>
+            <p id="rcptCity" class="text-[11px] text-slate-500"></p>
+            <p id="rcptNumbers" class="text-[10px] text-slate-500 mt-0.5"></p>
           </div>
-          <div class="text-center pt-1">
-            <span id="rcpStatusBadge" class="inline-block px-3 py-1 rounded-full font-sans font-extrabold text-[11px]">
-              PAYÉ
-            </span>
+          <div class="space-y-1">
+            <div class="flex justify-between"><span>REÇU N° :</span><span id="rcptId" class="font-bold"></span></div>
+            <div class="flex justify-between"><span>DATE :</span><span id="rcptDate"></span></div>
+            <div class="flex justify-between"><span>CLIENT :</span><span id="rcptClient" class="font-bold text-right"></span></div>
+            <div class="flex justify-between gap-2"><span>ARTICLE :</span><span id="rcptDesc" class="text-right"></span></div>
+            <div class="flex justify-between"><span>STATUT :</span><span id="rcptStatus" class="font-bold"></span></div>
           </div>
+          <div class="border-t border-dashed border-slate-300 pt-2.5 flex justify-between items-center text-sm font-extrabold">
+            <span>TOTAL</span>
+            <span id="rcptAmount" class="text-[#047857]"></span>
+          </div>
+          <p class="text-center text-[10px] text-slate-400 pt-1">Merci pour votre confiance !</p>
         </div>
-
-        <p class="text-center text-[10px] text-slate-400 pt-2 border-t border-dashed border-slate-300">
-          Merci pour votre confiance !
-        </p>
       </div>
 
-      <!-- Actions Reçu -->
-      <div class="px-5 pb-5 pt-1 flex gap-2">
-        <button id="printReceiptBtn" type="button"
-          class="flex-1 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700">
-          🖨️ Imprimer / PDF
+      <div class="px-5 pb-5 grid grid-cols-2 gap-2 no-print">
+        <button id="shareReceiptWaBtn" type="button"
+          class="py-2.5 px-3 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-bold">
+          Partager WhatsApp
         </button>
-        <button id="whatsappReceiptBtn" type="button"
-          class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">
-          💬 WhatsApp
+        <button id="printReceiptBtn" type="button"
+          class="py-2.5 px-3 rounded-xl bg-[#f59e0b] hover:bg-amber-600 text-slate-950 text-xs font-extrabold">
+          Imprimer Ticket
+        </button>
+        <button id="copyReceiptBtn" type="button"
+          class="col-span-2 py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">
+          Copier le texte du reçu
         </button>
       </div>
     </div>
   </div>
 
   <!-- ===================== MODALE : PARAMÈTRES ===================== -->
-  <div id="settingsModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-slate-900/65 backdrop-blur-[2px]">
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-[2px] no-print">
     <div class="bg-white rounded-3xl w-full max-w-md max-h-[90vh] shadow-2xl flex flex-col overflow-hidden">
-      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-        <h3 class="font-extrabold text-slate-900">Paramètres de la boutique</h3>
-        <button id="closeSettingsBtn" type="button" class="w-8 h-8 rounded-xl bg-white border border-slate-200 font-bold">✕</button>
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900">Paramètres de la boutique</h3>
+        <button id="closeSettingsBtn" type="button" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold">✕</button>
       </div>
 
-      <div class="p-5 overflow-y-auto space-y-5">
-        <form id="settingsForm" class="space-y-3">
-          <div>
-            <label for="setShopName" class="block text-xs font-bold text-slate-700 mb-1">Nom de la boutique</label>
-            <input id="setShopName" type="text" required
-              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm" />
-          </div>
-          <div>
-            <label for="setShopCity" class="block text-xs font-bold text-slate-700 mb-1">Ville / Quartier</label>
-            <input id="setShopCity" type="text" required
-              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm" />
-          </div>
-          <div>
-            <label for="setShopWhatsapp" class="block text-xs font-bold text-slate-700 mb-1">Téléphone WhatsApp (225...)</label>
-            <input id="setShopWhatsapp" type="text" required
-              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm" />
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label for="setWave" class="block text-xs font-bold text-slate-700 mb-1">Numéro Wave</label>
-              <input id="setWave" type="text"
-                class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm" />
-            </div>
-            <div>
-              <label for="setOrange" class="block text-xs font-bold text-slate-700 mb-1">Numéro Orange Money</label>
-              <input id="setOrange" type="text"
-                class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm" />
-            </div>
-          </div>
-          <div>
-            <label for="setTresor" class="block text-xs font-bold text-slate-700 mb-1">Numéro Trésor Money</label>
-            <input id="setTresor" type="text"
-              class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm" />
-          </div>
-          <button type="submit"
-            class="w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold shadow-sm">
-            Enregistrer les paramètres
-          </button>
-        </form>
-
-        <div class="pt-4 border-t border-slate-200 space-y-2.5">
-          <p class="text-xs font-bold text-slate-700">Maintenance & livraison client</p>
-          <button id="restoreDemoBtn" type="button"
-            class="w-full py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-xs font-bold">
-            🔄 Réinitialiser les données de démo
-          </button>
-          <button id="clearAllDataBtn" type="button"
-            class="w-full py-2.5 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 text-xs font-bold">
-            🧹 Vider toute la caisse (avant livraison client)
-          </button>
+      <form id="settingsForm" class="p-5 overflow-y-auto space-y-3.5">
+        <div>
+          <label for="cfgShopName" class="block text-xs font-bold text-slate-700 mb-1">Nom du commerce</label>
+          <input id="cfgShopName" type="text" required class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-300 text-sm" />
         </div>
-      </div>
+        <div>
+          <label for="cfgCity" class="block text-xs font-bold text-slate-700 mb-1">Ville / Quartier</label>
+          <input id="cfgCity" type="text" required class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-300 text-sm" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="cfgWave" class="block text-xs font-bold text-slate-700 mb-1">Numéro Wave</label>
+            <input id="cfgWave" type="text" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label for="cfgOrange" class="block text-xs font-bold text-slate-700 mb-1">Orange Money</label>
+            <input id="cfgOrange" type="text" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label for="cfgTresor" class="block text-xs font-bold text-slate-700 mb-1">Trésor Money</label>
+            <input id="cfgTresor" type="text" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label for="cfgManagerWa" class="block text-xs font-bold text-slate-700 mb-1">WhatsApp Gérant</label>
+            <input id="cfgManagerWa" type="text" placeholder="Ex: 0544327910" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-sm" />
+          </div>
+        </div>
+
+        <button type="submit"
+          class="w-full py-2.5 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-sm font-extrabold">
+          Enregistrer les paramètres
+        </button>
+
+        <div class="pt-3 border-t border-slate-200 space-y-2">
+          <button id="restoreDemoBtn" type="button"
+            class="w-full py-2 rounded-xl bg-amber-50 border border-amber-200 hover:bg-amber-100 text-amber-900 text-xs font-bold">
+            Restaurer les données de démo
+          </button>
+          <button id="askResetAllBtn" type="button"
+            class="w-full py-2 rounded-xl bg-rose-50 border border-rose-200 hover:bg-rose-100 text-rose-700 text-xs font-bold">
+            Tout remettre à zéro (livraison client)
+          </button>
+          <div id="resetConfirmBox" class="hidden rounded-xl bg-rose-50 border border-rose-300 p-3 space-y-2 text-xs text-rose-800">
+            <p class="font-bold">Effacer toutes les ventes et crédits ?</p>
+            <div class="flex gap-2">
+              <button id="confirmResetAllBtn" type="button" class="flex-1 py-2 rounded-lg bg-rose-600 text-white font-bold">Oui, effacer</button>
+              <button id="cancelResetAllBtn" type="button" class="flex-1 py-2 rounded-lg bg-white border border-rose-300 font-bold">Annuler</button>
+            </div>
+          </div>
+        </div>
+      </form>
     </div>
   </div>
 
   <!-- ===================== LOGIQUE JAVASCRIPT ===================== -->
   <script>
-    const KEY_SHOP = 'caisse_express_shop_v1';
-    const KEY_OPS = 'caisse_express_ops_v1';
+    const KEY_CONFIG = 'ccre_config_v2';
+    const KEY_OPS = 'ccre_operations_v2';
 
-    const DEFAULT_SHOP = {
-      name: 'Boutique Exemple — Man',
-      city: 'Man, Quartier Commerce',
-      whatsapp: '2250544327910',
+    const DEFAULT_CONFIG = {
+      shopName: 'Boutique La Grâce',
+      city: 'Man, Côte d\'Ivoire',
       wave: '07 49 85 06 96',
-      orangeMoney: '07 49 85 06 96',
-      tresorMoney: '07 49 85 06 96'
+      orange: '07 49 85 06 96',
+      tresor: '07 49 85 06 96',
+      managerWa: '05 44 32 79 10'
     };
 
-    function createDemoOps() {
-      const now = new Date();
-      const isoToday = now.toISOString();
-      const yesterday = new Date(now.getTime() - 86400000 * 2).toISOString();
+    function getTodayISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function getYesterdayISO() {
+      const d = new Date(Date.now() - 86400000);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function buildDemoOps() {
+      const t = getTodayISO();
+      const y = getYesterdayISO();
       return [
-        {
-          id: 'op-demo-1',
-          receiptNo: 'REC-1001',
-          customerName: 'Aïcha Traoré',
-          customerPhone: '2250701020304',
-          description: '2 bidons d’huile 5L + 1 carton de savon',
-          amount: 22500,
-          status: 'paid',
-          paymentMethod: 'Wave',
-          createdAt: isoToday,
-          paidAt: isoToday
-        },
-        {
-          id: 'op-demo-2',
-          receiptNo: 'REC-1002',
-          customerName: 'Kouassi Jean',
-          customerPhone: '2250505060708',
-          description: '1 sac de riz 25kg parfumé',
-          amount: 14500,
-          status: 'paid',
-          paymentMethod: 'Espèces',
-          createdAt: isoToday,
-          paidAt: isoToday
-        },
-        {
-          id: 'op-demo-3',
-          receiptNo: 'REC-1003',
-          customerName: 'Koné Moussa',
-          customerPhone: '2250102030405',
-          description: 'Recharge gaz + 2 packs d’eau',
-          amount: 9500,
-          status: 'credit',
-          paymentMethod: null,
-          createdAt: yesterday,
-          paidAt: null
-        },
-        {
-          id: 'op-demo-4',
-          receiptNo: 'REC-1004',
-          customerName: 'Fatou Diabaté',
-          customerPhone: '2250711223344',
-          description: 'Marchandises boutique (détail)',
-          amount: 18000,
-          status: 'credit',
-          paymentMethod: null,
-          createdAt: isoToday,
-          paidAt: null
-        }
+        { id: 'RC-204', date: t, client: 'Koné Moussa', phone: '0707123456', desc: '2 sacs de riz 25kg + bidon huile', amount: 34000, status: 'paid', method: 'Wave' },
+        { id: 'RC-203', date: t, client: 'Traoré Awa', phone: '0504987654', desc: '6 plats midi (Maquis)', amount: 15000, status: 'paid', method: 'Espèces' },
+        { id: 'RC-202', date: t, client: 'Yao Kouadio', phone: '0141223344', desc: 'Carton de lait & sucre', amount: 18500, status: 'credit', method: '' },
+        { id: 'RC-201', date: t, client: 'Diabaté Mariam', phone: '0758667788', desc: 'Pack boissons fraîches', amount: 9500, status: 'paid', method: 'Orange Money' },
+        { id: 'RC-200', date: y, client: 'Bamba Idrissa', phone: '0709445566', desc: 'Fournitures & quincaillerie', amount: 45000, status: 'credit', method: '' }
       ];
     }
 
-    // État global
-    let shop = loadShop();
-    let operations = loadOps();
-    let activeTab = 'new';
-    let currentReceiptOp = null;
-    let pendingSettleId = null;
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function saveJSON(key, val) {
+      try {
+        localStorage.setItem(key, JSON.stringify(val));
+      } catch {
+        showToast('Erreur de sauvegarde locale.', 'error');
+      }
+    }
+
+    let config = loadJSON(KEY_CONFIG, DEFAULT_CONFIG);
+    let ops = loadJSON(KEY_OPS, null);
+    if (!Array.isArray(ops)) {
+      ops = buildDemoOps();
+      saveJSON(KEY_OPS, ops);
+    }
+
+    let currentTab = 'new';
+    let formStatus = 'paid';
+    let pendingPaidId = null;
     let pendingDeleteId = null;
+    let activeReceipt = null;
 
-    // Utilitaires stockage
-    function loadShop() {
-      try {
-        const s = JSON.parse(localStorage.getItem(KEY_SHOP));
-        return s && s.name ? s : { ...DEFAULT_SHOP };
-      } catch {
-        return { ...DEFAULT_SHOP };
-      }
+    function formatFCFA(n) {
+      return `${Number(n || 0).toLocaleString('fr-FR')} FCFA`;
     }
 
-    function saveShop() {
-      localStorage.setItem(KEY_SHOP, JSON.stringify(shop));
+    function formatShortF(n) {
+      return `${Number(n || 0).toLocaleString('fr-FR')} F`;
     }
 
-    function loadOps() {
-      try {
-        const raw = localStorage.getItem(KEY_OPS);
-        if (raw === null) {
-          const demo = createDemoOps();
-          localStorage.setItem(KEY_OPS, JSON.stringify(demo));
-          return demo;
-        }
-        return JSON.parse(raw) || [];
-      } catch {
-        return [];
-      }
+    function formatDateFR(iso) {
+      if (!iso) return '';
+      const [y, m, d] = iso.split('-');
+      return `${d}/${m}/${y}`;
     }
 
-    function saveOps() {
-      localStorage.setItem(KEY_OPS, JSON.stringify(operations));
-    }
-
-    // Utilitaires formatage
-    function fcfa(val) {
-      return `${Number(val || 0).toLocaleString('fr-FR')} FCFA`;
-    }
-
-    function isSameDay(isoA, isoB) {
-      if (!isoA || !isoB) return false;
-      const a = new Date(isoA);
-      const b = new Date(isoB);
-      return a.getFullYear() === b.getFullYear() &&
-             a.getMonth() === b.getMonth() &&
-             a.getDate() === b.getDate();
-    }
-
-    function formatDateShort(iso) {
-      if (!iso) return '--';
-      return new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
-    }
-
-    function formatDateTime(iso) {
-      if (!iso) return '--';
-      return new Date(iso).toLocaleString('fr-FR', {
-        day: '2-digit', month: '2-digit', year: 'numeric',
-        hour: '2-digit', minute: '2-digit'
+    function getTodayReadable() {
+      return new Date().toLocaleDateString('fr-FR', {
+        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
       });
     }
 
-    function cleanWaPhone(phone) {
-      const digits = String(phone || '').replace(/\D/g, '');
-      if (digits.length === 10 && !digits.startsWith('225')) return `225${digits}`;
-      return digits;
+    function normalizeWa(phone) {
+      const d = String(phone || '').replace(/\D/g, '');
+      if (!d) return '';
+      if (d.startsWith('225')) return d;
+      return d.length === 10 ? `225${d}` : d;
     }
 
-    function generateReceiptNo() {
-      const maxNum = operations.reduce((max, op) => {
-        const m = String(op.receiptNo || '').match(/(\d+)$/);
-        return m ? Math.max(max, parseInt(m[1], 10)) : max;
-      }, 1000);
-      return `REC-${maxNum + 1}`;
+    function copyText(text, msg = 'Copié !') {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(msg, 'success');
+      } catch {
+        showToast('Copie impossible.', 'error');
+      }
+      document.body.removeChild(ta);
     }
 
-    function showToast(msg, type = 'success') {
-      const container = document.getElementById('toastContainer');
-      const div = document.createElement('div');
-      const bg = type === 'error' ? 'bg-red-600' : type === 'warn' ? 'bg-amber-600' : 'bg-emerald-800';
-      div.className = `pointer-events-auto ${bg} text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-lg text-center transition-opacity`;
-      div.textContent = msg;
-      container.appendChild(div);
+    function showToast(msg, type = 'info') {
+      const box = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const cls = type === 'success'
+        ? 'bg-[#047857] text-white'
+        : type === 'error'
+          ? 'bg-rose-600 text-white'
+          : 'bg-slate-900 text-white';
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl text-xs font-bold shadow-lg text-center transition-opacity ${cls}`;
+      el.textContent = msg;
+      box.appendChild(el);
       setTimeout(() => {
-        div.style.opacity = '0';
-        setTimeout(() => div.remove(), 250);
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 250);
       }, 2600);
     }
 
-    // Rendu En-tête
     function renderHeader() {
-      document.getElementById('headerShopName').textContent = shop.name;
-      document.getElementById('headerShopMeta').textContent =
-        `Wave: ${shop.wave || '—'} • OM: ${shop.orangeMoney || '—'}`;
-      document.getElementById('todayDateLabel').textContent =
-        new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+      document.getElementById('headerShopName').textContent = config.shopName;
+      document.getElementById('headerMeta').textContent = `${config.city} • ${getTodayReadable()}`;
     }
 
-    // Calculs & Rendu Tableau de bord
-    function getTodayStats() {
-      const nowIso = new Date().toISOString();
-      const methods = { 'Espèces': 0, 'Wave': 0, 'Orange Money': 0, 'Trésor Money': 0 };
-      let paidToday = 0;
-      let opsToday = 0;
-      let pendingCredits = 0;
-      let pendingCount = 0;
+    function renderKPIs() {
+      const today = getTodayISO();
+      const todayOps = ops.filter(o => o.date === today);
+      const todayPaid = todayOps.filter(o => o.status === 'paid');
+      const sumMethod = (m) => todayPaid.filter(o => o.method === m).reduce((s, o) => s + Number(o.amount), 0);
 
-      operations.forEach(op => {
-        if (isSameDay(op.createdAt, nowIso)) opsToday += 1;
+      const cash = sumMethod('Espèces');
+      const wave = sumMethod('Wave');
+      const orange = sumMethod('Orange Money');
+      const tresor = sumMethod('Trésor Money');
+      const totalIn = cash + wave + orange + tresor;
 
-        if (op.status === 'paid' && isSameDay(op.paidAt || op.createdAt, nowIso)) {
-          const amt = Number(op.amount) || 0;
-          paidToday += amt;
-          const m = op.paymentMethod || 'Espèces';
-          methods[m] = (methods[m] || 0) + amt;
-        }
+      const openCredits = ops.filter(o => o.status === 'credit');
+      const totalCredits = openCredits.reduce((s, o) => s + Number(o.amount), 0);
 
-        if (op.status === 'credit') {
-          pendingCredits += Number(op.amount) || 0;
-          pendingCount += 1;
+      document.getElementById('kpiTodayTotal').textContent = formatFCFA(totalIn);
+      document.getElementById('kpiTodayOps').textContent = `${todayOps.length} opération(s)`;
+      document.getElementById('kpiCash').textContent = formatShortF(cash);
+      document.getElementById('kpiWave').textContent = formatShortF(wave);
+      document.getElementById('kpiOrange').textContent = formatShortF(orange);
+      document.getElementById('kpiTresor').textContent = formatShortF(tresor);
+      document.getElementById('kpiCreditsTotal').textContent = formatFCFA(totalCredits);
+      document.getElementById('kpiCreditsCount').textContent = `${openCredits.length} client(s)`;
+      document.getElementById('creditsBadge').textContent = openCredits.length;
+      document.getElementById('creditsTabSummary').textContent = `Total : ${formatFCFA(totalCredits)}`;
+    }
+
+    function renderTabs() {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${currentTab}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const active = btn.dataset.tab === currentTab;
+        btn.className = active
+          ? 'nav-tab py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 bg-[#059669] text-white shadow-sm transition'
+          : 'nav-tab py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100 transition';
+      });
+    }
+
+    function renderStatusButtons() {
+      document.querySelectorAll('.status-btn').forEach(btn => {
+        const active = btn.dataset.status === formStatus;
+        if (btn.dataset.status === 'paid') {
+          btn.className = active
+            ? 'status-btn py-2.5 rounded-xl border-2 border-[#059669] bg-[#059669] text-white text-xs font-extrabold'
+            : 'status-btn py-2.5 rounded-xl border-2 border-slate-200 bg-slate-50 text-slate-700 text-xs font-bold';
+        } else {
+          btn.className = active
+            ? 'status-btn py-2.5 rounded-xl border-2 border-[#f59e0b] bg-[#f59e0b] text-slate-950 text-xs font-extrabold'
+            : 'status-btn py-2.5 rounded-xl border-2 border-slate-200 bg-slate-50 text-slate-700 text-xs font-bold';
         }
       });
-
-      return { paidToday, opsToday, pendingCredits, pendingCount, methods };
+      document.getElementById('paymentMethodWrapper').classList.toggle('hidden', formStatus !== 'paid');
     }
 
-    function renderDashboard() {
-      const s = getTodayStats();
-      document.getElementById('statPaidToday').textContent = fcfa(s.paidToday);
-      document.getElementById('statPendingCredits').textContent = fcfa(s.pendingCredits);
-      document.getElementById('statPendingCount').textContent = `${s.pendingCount} client(s) en attente`;
-      document.getElementById('statOpsToday').textContent = s.opsToday;
-      document.getElementById('statTotalOps').textContent = `Total historique : ${operations.length}`;
-      document.getElementById('creditsTabBadge').textContent = s.pendingCount;
-      document.getElementById('creditsTabTotal').textContent = fcfa(s.pendingCredits);
-
-      document.getElementById('statByMethod').innerHTML = `
-        <div>Espèces : <span class="text-slate-900">${Number(s.methods['Espèces']).toLocaleString('fr-FR')}</span></div>
-        <div>Wave : <span class="text-sky-700">${Number(s.methods['Wave']).toLocaleString('fr-FR')}</span></div>
-        <div>OM : <span class="text-orange-600">${Number(s.methods['Orange Money']).toLocaleString('fr-FR')}</span></div>
-        <div>Trésor : <span class="text-emerald-700">${Number(s.methods['Trésor Money']).toLocaleString('fr-FR')}</span></div>
-      `;
-    }
-
-    // Navigation par onglets
-    function switchTab(tab) {
-      activeTab = tab;
-      document.querySelectorAll('.app-tab-panel').forEach(p => p.classList.add('hidden'));
-      document.getElementById(`tab-${tab}`).classList.remove('hidden');
-
-      document.querySelectorAll('.app-tab').forEach(btn => {
-        const isAct = btn.dataset.tab === tab;
-        btn.className = isAct
-          ? 'app-tab flex-1 min-w-[130px] py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition bg-emerald-800 text-white shadow-sm inline-flex items-center justify-center gap-1.5'
-          : 'app-tab flex-1 min-w-[130px] py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition text-slate-600 hover:bg-slate-100 inline-flex items-center justify-center gap-1.5';
-      });
-
-      if (tab === 'credits') renderCredits();
-      if (tab === 'history') renderHistory();
-    }
-
-    // Rendu Onglet 2 : Crédits en cours
     function renderCredits() {
-      const q = document.getElementById('creditSearchInput').value.trim().toLowerCase();
-      const listEl = document.getElementById('creditsList');
-      const credits = operations
-        .filter(op => op.status === 'credit')
-        .filter(op => !q || op.customerName.toLowerCase().includes(q) || op.description.toLowerCase().includes(q));
+      const container = document.getElementById('creditsList');
+      const empty = document.getElementById('creditsEmpty');
+      const list = ops.filter(o => o.status === 'credit');
 
-      if (credits.length === 0) {
-        listEl.innerHTML = `
-          <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center">
-            <p class="text-3xl mb-1">🎉</p>
-            <p class="font-bold text-slate-800">Aucun crédit en cours</p>
-            <p class="text-xs text-slate-500 mt-1">Tous vos clients sont à jour !</p>
-          </div>
-        `;
+      if (list.length === 0) {
+        container.innerHTML = '';
+        empty.classList.remove('hidden');
         return;
       }
 
-      listEl.innerHTML = credits.map(op => `
-        <article class="bg-white rounded-2xl border border-amber-200 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div class="space-y-1 min-w-0">
-            <div class="flex flex-wrap items-center gap-2">
-              <h4 class="font-extrabold text-slate-900 text-sm sm:text-base">${op.customerName}</h4>
-              <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold">
-                Dû : ${fcfa(op.amount)}
-              </span>
+      empty.classList.add('hidden');
+      container.innerHTML = list.map(o => `
+        <article class="rounded-2xl border border-amber-200 bg-amber-50/50 p-4 space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <h3 class="text-sm sm:text-base font-extrabold text-slate-900 truncate">${o.client}</h3>
+              <p class="text-xs text-slate-600 mt-0.5">${o.desc}</p>
+              <p class="text-[11px] text-slate-500 mt-1">${o.id} • ${formatDateFR(o.date)} ${o.phone ? `• ${o.phone}` : ''}</p>
             </div>
-            <p class="text-xs text-slate-600 truncate">${op.description}</p>
-            <p class="text-[11px] text-slate-400">📅 ${formatDateShort(op.createdAt)} • 📱 ${op.customerPhone} • ${op.receiptNo}</p>
+            <p class="text-base sm:text-lg font-extrabold text-amber-800 shrink-0">${formatFCFA(o.amount)}</p>
           </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <button type="button" data-remind-id="${op.id}"
-              class="flex-1 sm:flex-none px-3.5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm active:scale-95">
-              💬 Relance WhatsApp
+          <div class="flex flex-wrap gap-2 pt-2 border-t border-amber-200/70">
+            <button type="button" data-action="remind" data-id="${o.id}"
+              class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl bg-[#f59e0b] hover:bg-amber-600 text-slate-950 text-xs font-extrabold transition">
+              Relance WhatsApp
             </button>
-            <button type="button" data-settle-id="${op.id}"
-              class="flex-1 sm:flex-none px-3.5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-sm active:scale-95">
-              ✅ Marquer payé
+            <button type="button" data-action="mark-paid" data-id="${o.id}"
+              class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-extrabold transition">
+              Marquer payé
+            </button>
+            <button type="button" data-action="receipt" data-id="${o.id}"
+              class="px-3 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-bold">
+              Reçu
             </button>
           </div>
         </article>
       `).join('');
 
-      listEl.querySelectorAll('[data-remind-id]').forEach(btn => {
-        btn.addEventListener('click', () => sendWhatsappReminder(btn.dataset.remindId));
-      });
-      listEl.querySelectorAll('[data-settle-id]').forEach(btn => {
-        btn.addEventListener('click', () => openSettleModal(btn.dataset.settleId));
+      container.querySelectorAll('[data-action]').forEach(btn => {
+        btn.addEventListener('click', () => handleAction(btn.dataset.action, btn.dataset.id));
       });
     }
 
-    // Relance WhatsApp pré-remplie
-    function sendWhatsappReminder(opId) {
-      const op = operations.find(o => o.id === opId);
-      if (!op) return;
-      const msg = [
-        `Bonjour *${op.customerName}*,`,
-        `Petit rappel amical de *${shop.name}* concernant le solde de *${fcfa(op.amount)}* pour : ${op.description} (du ${formatDateShort(op.createdAt)}).`,
-        ``,
-        `Paiement possible via :`,
-        shop.wave ? `• Wave : ${shop.wave}` : '',
-        shop.orangeMoney ? `• Orange Money : ${shop.orangeMoney}` : '',
-        shop.tresorMoney ? `• Trésor Money : ${shop.tresorMoney}` : '',
-        ``,
-        `Merci pour votre confiance ! 🙏`
-      ].filter(Boolean).join('\n');
-
-      window.open(`https://wa.me/${cleanWaPhone(op.customerPhone)}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
-    }
-
-    // Rendu Onglet 3 : Historique & Reçus
     function renderHistory() {
-      const q = document.getElementById('historySearchInput').value.trim().toLowerCase();
-      const statusF = document.getElementById('historyStatusFilter').value;
-      const methodF = document.getElementById('historyMethodFilter').value;
-      const listEl = document.getElementById('historyList');
+      const container = document.getElementById('historyList');
+      const empty = document.getElementById('historyEmpty');
+      const q = document.getElementById('histSearch').value.trim().toLowerCase();
+      const sFilter = document.getElementById('histStatusFilter').value;
+      const mFilter = document.getElementById('histMethodFilter').value;
 
-      const filtered = operations.filter(op => {
-        const matchQ = !q ||
-          op.customerName.toLowerCase().includes(q) ||
-          op.description.toLowerCase().includes(q) ||
-          (op.receiptNo || '').toLowerCase().includes(q);
-        const matchS = statusF === 'all' || op.status === statusF;
-        const matchM = methodF === 'all' || op.paymentMethod === methodF;
-        return matchQ && matchS && matchM;
+      const list = ops.filter(o => {
+        if (sFilter !== 'all' && o.status !== sFilter) return false;
+        if (mFilter !== 'all' && o.method !== mFilter) return false;
+        if (!q) return true;
+        return o.client.toLowerCase().includes(q) || o.desc.toLowerCase().includes(q) || o.id.toLowerCase().includes(q);
       });
 
-      if (filtered.length === 0) {
-        listEl.innerHTML = `
-          <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center text-slate-500 text-sm">
-            Aucune opération ne correspond à vos filtres.
-          </div>
-        `;
+      if (list.length === 0) {
+        container.innerHTML = '';
+        empty.classList.remove('hidden');
         return;
       }
 
-      listEl.innerHTML = filtered.map(op => {
-        const isPaid = op.status === 'paid';
-        const badge = isPaid
-          ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">PAYÉ • ${op.paymentMethod || 'Espèces'}</span>`
-          : `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">À CRÉDIT</span>`;
-
-        return `
-          <article class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="min-w-0 space-y-1">
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="font-mono text-[11px] font-bold text-slate-500">${op.receiptNo}</span>
-                <strong class="text-sm text-slate-900">${op.customerName}</strong>
-                ${badge}
-              </div>
-              <p class="text-xs text-slate-600 truncate">${op.description}</p>
-              <p class="text-[11px] text-slate-400">${formatDateTime(op.createdAt)}</p>
+      empty.classList.add('hidden');
+      container.innerHTML = list.map(o => `
+        <article class="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-sm font-extrabold text-slate-900 truncate">${o.client}</span>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                o.status === 'paid' ? 'bg-emerald-100 text-[#047857]' : 'bg-amber-100 text-amber-900'
+              }">
+                ${o.status === 'paid' ? o.method : 'À crédit'}
+              </span>
             </div>
-            <div class="flex items-center justify-between sm:justify-end gap-2 shrink-0">
-              <span class="text-sm font-extrabold ${isPaid ? 'text-emerald-800' : 'text-amber-600'} mr-2">${fcfa(op.amount)}</span>
-              <button type="button" data-receipt-id="${op.id}"
-                class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">
-                🧾 Voir reçu
-              </button>
-              <button type="button" data-del-id="${op.id}"
-                class="px-2.5 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold" title="Supprimer">
-                🗑️
-              </button>
-            </div>
-          </article>
-        `;
-      }).join('');
+            <p class="text-xs text-slate-600 mt-0.5">${o.desc}</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">${o.id} • ${formatDateFR(o.date)}</p>
+          </div>
+          <div class="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+            <span class="text-sm sm:text-base font-extrabold ${o.status === 'paid' ? 'text-[#047857]' : 'text-amber-800'}">
+              ${formatFCFA(o.amount)}
+            </span>
+            <button type="button" data-action="receipt" data-id="${o.id}"
+              class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-bold">
+              Reçu
+            </button>
+            <button type="button" data-action="delete" data-id="${o.id}"
+              class="px-2.5 py-1.5 rounded-lg bg-white border border-rose-200 hover:bg-rose-50 text-rose-600 text-xs font-bold"
+              title="Supprimer">
+              Suppr.
+            </button>
+          </div>
+        </article>
+      `).join('');
 
-      listEl.querySelectorAll('[data-receipt-id]').forEach(b => b.addEventListener('click', () => openReceiptModal(b.dataset.receiptId)));
-      listEl.querySelectorAll('[data-del-id]').forEach(b => b.addEventListener('click', () => openDeleteModal(b.dataset.delId)));
+      container.querySelectorAll('[data-action]').forEach(btn => {
+        btn.addEventListener('click', () => handleAction(btn.dataset.action, btn.dataset.id));
+      });
     }
 
-    // Modale Solder un crédit
-    function openSettleModal(opId) {
-      const op = operations.find(o => o.id === opId);
+    function handleAction(action, id) {
+      const op = ops.find(o => o.id === id);
       if (!op) return;
-      pendingSettleId = opId;
-      document.getElementById('settleSummaryText').innerHTML =
-        `Confirmer l'encaissement de <strong class="text-emerald-800">${fcfa(op.amount)}</strong> auprès de <strong>${op.customerName}</strong> ?`;
-      document.getElementById('settleModal').classList.remove('hidden');
-    }
 
-    function closeSettleModal() {
-      pendingSettleId = null;
-      document.getElementById('settleModal').classList.add('hidden');
-    }
-
-    // Modale Suppression
-    function openDeleteModal(opId) {
-      const op = operations.find(o => o.id === opId);
-      if (!op) return;
-      pendingDeleteId = opId;
-      document.getElementById('deleteSummaryText').textContent =
-        `${op.receiptNo} — ${op.customerName} (${fcfa(op.amount)})`;
-      document.getElementById('deleteModal').classList.remove('hidden');
-    }
-
-    function closeDeleteModal() {
-      pendingDeleteId = null;
-      document.getElementById('deleteModal').classList.add('hidden');
-    }
-
-    // Modale Reçu instantané
-    function openReceiptModal(opId) {
-      const op = operations.find(o => o.id === opId);
-      if (!op) return;
-      currentReceiptOp = op;
-
-      document.getElementById('rcpShopName').textContent = shop.name;
-      document.getElementById('rcpShopCity').textContent = shop.city;
-      document.getElementById('rcpShopPhone').textContent = `Tél / Wave : ${shop.wave || shop.whatsapp}`;
-      document.getElementById('rcpNumber').textContent = op.receiptNo;
-      document.getElementById('rcpDate').textContent = formatDateTime(op.createdAt);
-      document.getElementById('rcpClient').textContent = op.customerName;
-      document.getElementById('rcpClientPhone').textContent = op.customerPhone;
-      document.getElementById('rcpDesc').textContent = op.description;
-      document.getElementById('rcpAmount').textContent = fcfa(op.amount);
-
-      const badge = document.getElementById('rcpStatusBadge');
-      if (op.status === 'paid') {
-        badge.textContent = `PAYÉ via ${op.paymentMethod || 'Espèces'}`;
-        badge.className = 'inline-block px-3 py-1 rounded-full font-sans font-extrabold text-[11px] bg-emerald-100 text-emerald-800';
-      } else {
-        badge.textContent = 'À CRÉDIT (NON PAYÉ)';
-        badge.className = 'inline-block px-3 py-1 rounded-full font-sans font-extrabold text-[11px] bg-amber-100 text-amber-800';
+      if (action === 'remind') {
+        const wa = normalizeWa(op.phone);
+        const text = [
+          `Bonjour ${op.client},`,
+          `Petit rappel amical de *${config.shopName}* pour votre solde de *${formatFCFA(op.amount)}* (${op.desc}) du ${formatDateFR(op.date)}.`,
+          `Paiement possible via Wave (${config.wave}) ou Orange Money (${config.orange}).`,
+          `Merci pour votre confiance !`
+        ].join('\n');
+        const url = wa ? `https://wa.me/${wa}?text=${encodeURIComponent(text)}` : `https://wa.me/?text=${encodeURIComponent(text)}`;
+        window.open(url, '_blank', 'noopener,noreferrer');
+      } else if (action === 'mark-paid') {
+        pendingPaidId = id;
+        document.getElementById('markPaidInfo').textContent = `${op.client} — ${op.desc} (${formatFCFA(op.amount)})`;
+        document.getElementById('markPaidModal').classList.remove('hidden');
+      } else if (action === 'receipt') {
+        openReceiptModal(op);
+      } else if (action === 'delete') {
+        pendingDeleteId = id;
+        document.getElementById('deleteModalInfo').textContent = `${op.client} (${formatFCFA(op.amount)})`;
+        document.getElementById('deleteModal').classList.remove('hidden');
       }
+    }
 
+    function buildReceiptText(op) {
+      return [
+        `REÇU — *${config.shopName}* (${config.city})`,
+        `N° : ${op.id}`,
+        `Date : ${formatDateFR(op.date)}`,
+        `Client : ${op.client}`,
+        `Article : ${op.desc}`,
+        `Statut : ${op.status === 'paid' ? `PAYÉ (${op.method})` : 'À CRÉDIT'}`,
+        `*TOTAL : ${formatFCFA(op.amount)}*`,
+        `Wave : ${config.wave} | OM : ${config.orange}`,
+        `Merci pour votre confiance !`
+      ].join('\n');
+    }
+
+    function openReceiptModal(op) {
+      activeReceipt = op;
+      document.getElementById('rcptShop').textContent = config.shopName;
+      document.getElementById('rcptCity').textContent = config.city;
+      document.getElementById('rcptNumbers').textContent = `Wave: ${config.wave} • OM: ${config.orange}`;
+      document.getElementById('rcptId').textContent = op.id;
+      document.getElementById('rcptDate').textContent = formatDateFR(op.date);
+      document.getElementById('rcptClient').textContent = op.client;
+      document.getElementById('rcptDesc').textContent = op.desc;
+      document.getElementById('rcptStatus').textContent = op.status === 'paid' ? `PAYÉ (${op.method})` : 'À CRÉDIT';
+      document.getElementById('rcptStatus').className = op.status === 'paid' ? 'font-bold text-[#047857]' : 'font-bold text-amber-700';
+      document.getElementById('rcptAmount').textContent = formatFCFA(op.amount);
       document.getElementById('receiptModal').classList.remove('hidden');
     }
 
-    function sendReceiptOnWhatsapp() {
-      if (!currentReceiptOp) return;
-      const op = currentReceiptOp;
-      const statusText = op.status === 'paid' ? `PAYÉ (${op.paymentMethod || 'Espèces'})` : 'À CRÉDIT';
-      const lines = [
-        `🧾 *REÇU — ${shop.name}*`,
-        `N° : ${op.receiptNo}`,
-        `Date : ${formatDateTime(op.createdAt)}`,
-        `Client : ${op.customerName}`,
-        `Détail : ${op.description}`,
-        `*Montant : ${fcfa(op.amount)}*`,
-        `Statut : *${statusText}*`,
-        ``,
-        `Merci pour votre confiance !`
-      ];
-      window.open(`https://wa.me/${cleanWaPhone(op.customerPhone)}?text=${encodeURIComponent(lines.join('\n'))}`, '_blank', 'noopener,noreferrer');
-    }
+    function openClosingWhatsApp() {
+      const today = getTodayISO();
+      const todayOps = ops.filter(o => o.date === today);
+      const todayPaid = todayOps.filter(o => o.status === 'paid');
+      const sumMethod = (m) => todayPaid.filter(o => o.method === m).reduce((s, o) => s + Number(o.amount), 0);
+      const cash = sumMethod('Espèces');
+      const wave = sumMethod('Wave');
+      const orange = sumMethod('Orange Money');
+      const tresor = sumMethod('Trésor Money');
+      const totalIn = cash + wave + orange + tresor;
+      const credits = ops.filter(o => o.status === 'credit').reduce((s, o) => s + Number(o.amount), 0);
 
-    // Clôture du jour WhatsApp
-    function sendDailyCloseWhatsapp() {
-      const s = getTodayStats();
-      const lines = [
-        `📊 *CLÔTURE DU JOUR — ${shop.name}*`,
-        `Date : ${formatDateShort(new Date().toISOString())}`,
-        ``,
-        `✅ *Total encaissé : ${fcfa(s.paidToday)}*`,
-        `• Espèces : ${fcfa(s.methods['Espèces'])}`,
-        `• Wave : ${fcfa(s.methods['Wave'])}`,
-        `• Orange Money : ${fcfa(s.methods['Orange Money'])}`,
-        `• Trésor Money : ${fcfa(s.methods['Trésor Money'])}`,
-        ``,
-        `⏳ Crédits en cours : ${fcfa(s.pendingCredits)} (${s.pendingCount} client(s))`,
-        `🧾 Opérations du jour : ${s.opsToday}`
-      ];
-      window.open(`https://wa.me/${cleanWaPhone(shop.whatsapp)}?text=${encodeURIComponent(lines.join('\n'))}`, '_blank', 'noopener,noreferrer');
-    }
+      const text = [
+        `*CLÔTURE DU JOUR — ${config.shopName}*`,
+        `Date : ${formatDateFR(today)}`,
+        `Opérations du jour : ${todayOps.length}`,
+        `---`,
+        `Espèces : ${formatFCFA(cash)}`,
+        `Wave : ${formatFCFA(wave)}`,
+        `Orange Money : ${formatFCFA(orange)}`,
+        `Trésor Money : ${formatFCFA(tresor)}`,
+        `*TOTAL ENCAISSÉ : ${formatFCFA(totalIn)}*`,
+        `Crédits en cours (global) : ${formatFCFA(credits)}`
+      ].join('\n');
 
-    // Paramètres boutique
-    function openSettingsModal() {
-      document.getElementById('setShopName').value = shop.name;
-      document.getElementById('setShopCity').value = shop.city;
-      document.getElementById('setShopWhatsapp').value = shop.whatsapp;
-      document.getElementById('setWave').value = shop.wave || '';
-      document.getElementById('setOrange').value = shop.orangeMoney || '';
-      document.getElementById('setTresor').value = shop.tresorMoney || '';
-      document.getElementById('settingsModal').classList.remove('hidden');
+      const wa = normalizeWa(config.managerWa);
+      const url = wa ? `https://wa.me/${wa}?text=${encodeURIComponent(text)}` : `https://wa.me/?text=${encodeURIComponent(text)}`;
+      window.open(url, '_blank', 'noopener,noreferrer');
     }
 
     function refreshAll() {
       renderHeader();
-      renderDashboard();
-      if (activeTab === 'credits') renderCredits();
-      if (activeTab === 'history') renderHistory();
+      renderKPIs();
+      renderTabs();
+      renderStatusButtons();
+      renderCredits();
+      renderHistory();
     }
 
     // Initialisation des événements
     window.addEventListener('DOMContentLoaded', () => {
-      renderHeader();
-      renderDashboard();
-      switchTab('new');
+      refreshAll();
 
-      // Onglets
-      document.querySelectorAll('.app-tab').forEach(btn => {
-        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      // Navigation onglets
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentTab = btn.dataset.tab;
+          renderTabs();
+        });
+      });
+      document.getElementById('goToCreditsBtn').addEventListener('click', () => {
+        currentTab = 'credits';
+        renderTabs();
       });
 
-      // Toggle champ Moyen de paiement dans Nouvelle opération
-      document.querySelectorAll('input[name="opStatus"]').forEach(radio => {
-        radio.addEventListener('change', () => {
-          const isPaid = document.querySelector('input[name="opStatus"]:checked').value === 'paid';
-          document.getElementById('paymentMethodWrapper').classList.toggle('hidden', !isPaid);
+      // Statut formulaire
+      document.querySelectorAll('.status-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          formStatus = btn.dataset.status;
+          renderStatusButtons();
         });
       });
 
-      // Soumission Nouvelle opération
-      document.getElementById('newOpForm').addEventListener('submit', (e) => {
+      // Clôture du jour WhatsApp
+      document.getElementById('closingWaBtn').addEventListener('click', openClosingWhatsApp);
+
+      // Enregistrement nouvelle opération + ouverture auto du reçu
+      document.getElementById('opForm').addEventListener('submit', (e) => {
         e.preventDefault();
-        const status = document.querySelector('input[name="opStatus"]:checked').value;
-        const nowIso = new Date().toISOString();
+        const client = document.getElementById('opClient').value.trim();
+        const phone = document.getElementById('opPhone').value.trim();
+        const desc = document.getElementById('opDesc').value.trim();
+        const amount = Number(document.getElementById('opAmount').value || 0);
+        if (!client || !desc || amount <= 0) {
+          showToast('Veuillez remplir les champs obligatoires.', 'error');
+          return;
+        }
         const newOp = {
-          id: `op-${Date.now()}`,
-          receiptNo: generateReceiptNo(),
-          customerName: document.getElementById('opCustomerName').value.trim(),
-          customerPhone: document.getElementById('opCustomerPhone').value.trim(),
-          description: document.getElementById('opDescription').value.trim(),
-          amount: Number(document.getElementById('opAmount').value),
-          status,
-          paymentMethod: status === 'paid' ? document.getElementById('opPaymentMethod').value : null,
-          createdAt: nowIso,
-          paidAt: status === 'paid' ? nowIso : null
+          id: `RC-${String(Date.now()).slice(-4)}`,
+          date: getTodayISO(),
+          client,
+          phone,
+          desc,
+          amount,
+          status: formStatus,
+          method: formStatus === 'paid' ? document.getElementById('opMethod').value : ''
         };
-
-        operations.unshift(newOp);
-        saveOps();
+        ops.unshift(newOp);
+        saveJSON(KEY_OPS, ops);
         e.target.reset();
-        document.getElementById('opCustomerPhone').value = '225';
-        document.getElementById('paymentMethodWrapper').classList.remove('hidden');
-
         refreshAll();
-        showToast('Opération enregistrée !', 'success');
-        openReceiptModal(newOp.id);
+        showToast(formStatus === 'paid' ? 'Vente enregistrée !' : 'Crédit enregistré !', 'success');
+        openReceiptModal(newOp);
       });
 
-      // Filtres
-      document.getElementById('creditSearchInput').addEventListener('input', renderCredits);
-      document.getElementById('historySearchInput').addEventListener('input', renderHistory);
-      document.getElementById('historyStatusFilter').addEventListener('change', renderHistory);
-      document.getElementById('historyMethodFilter').addEventListener('change', renderHistory);
+      // Filtres Historique
+      document.getElementById('histSearch').addEventListener('input', renderHistory);
+      document.getElementById('histStatusFilter').addEventListener('change', renderHistory);
+      document.getElementById('histMethodFilter').addEventListener('change', renderHistory);
 
-      // Clôture du jour
-      document.getElementById('dailyCloseWhatsappBtn').addEventListener('click', sendDailyCloseWhatsapp);
-
-      // Modale Solder crédit
-      document.getElementById('closeSettleBtn').addEventListener('click', closeSettleModal);
-      document.getElementById('cancelSettleBtn').addEventListener('click', closeSettleModal);
-      document.getElementById('confirmSettleBtn').addEventListener('click', () => {
-        if (!pendingSettleId) return;
-        const op = operations.find(o => o.id === pendingSettleId);
-        if (op) {
-          op.status = 'paid';
-          op.paymentMethod = document.getElementById('settlePaymentMethod').value;
-          op.paidAt = new Date().toISOString();
-          saveOps();
+      // Modale Marquer payé
+      document.getElementById('closeMarkPaidBtn').addEventListener('click', () => document.getElementById('markPaidModal').classList.add('hidden'));
+      document.getElementById('confirmMarkPaidBtn').addEventListener('click', () => {
+        const target = ops.find(o => o.id === pendingPaidId);
+        if (target) {
+          target.status = 'paid';
+          target.method = document.getElementById('markPaidMethod').value;
+          saveJSON(KEY_OPS, ops);
           refreshAll();
-          showToast(`Crédit de ${op.customerName} soldé !`, 'success');
+          showToast('Crédit encaissé !', 'success');
         }
-        closeSettleModal();
+        document.getElementById('markPaidModal').classList.add('hidden');
       });
 
       // Modale Suppression
-      document.getElementById('closeDeleteBtn')?.addEventListener('click', closeDeleteModal);
-      document.getElementById('cancelDeleteBtn').addEventListener('click', closeDeleteModal);
+      document.getElementById('cancelDeleteBtn').addEventListener('click', () => document.getElementById('deleteModal').classList.add('hidden'));
       document.getElementById('confirmDeleteBtn').addEventListener('click', () => {
-        if (!pendingDeleteId) return;
-        operations = operations.filter(o => o.id !== pendingDeleteId);
-        saveOps();
+        ops = ops.filter(o => o.id !== pendingDeleteId);
+        saveJSON(KEY_OPS, ops);
         refreshAll();
-        showToast('Opération supprimée.', 'warn');
-        closeDeleteModal();
+        document.getElementById('deleteModal').classList.add('hidden');
+        showToast('Opération supprimée.', 'info');
       });
 
       // Modale Reçu
       document.getElementById('closeReceiptBtn').addEventListener('click', () => document.getElementById('receiptModal').classList.add('hidden'));
       document.getElementById('printReceiptBtn').addEventListener('click', () => window.print());
-      document.getElementById('whatsappReceiptBtn').addEventListener('click', sendReceiptOnWhatsapp);
+      document.getElementById('copyReceiptBtn').addEventListener('click', () => {
+        if (activeReceipt) copyText(buildReceiptText(activeReceipt), 'Reçu copié !');
+      });
+      document.getElementById('shareReceiptWaBtn').addEventListener('click', () => {
+        if (!activeReceipt) return;
+        const wa = normalizeWa(activeReceipt.phone);
+        const text = buildReceiptText(activeReceipt);
+        const url = wa ? `https://wa.me/${wa}?text=${encodeURIComponent(text)}` : `https://wa.me/?text=${encodeURIComponent(text)}`;
+        window.open(url, '_blank', 'noopener,noreferrer');
+      });
 
       // Modale Paramètres
-      document.getElementById('openSettingsBtn').addEventListener('click', openSettingsModal);
+      document.getElementById('openSettingsBtn').addEventListener('click', () => {
+        document.getElementById('cfgShopName').value = config.shopName;
+        document.getElementById('cfgCity').value = config.city;
+        document.getElementById('cfgWave').value = config.wave;
+        document.getElementById('cfgOrange').value = config.orange;
+        document.getElementById('cfgTresor').value = config.tresor;
+        document.getElementById('cfgManagerWa').value = config.managerWa;
+        document.getElementById('resetConfirmBox').classList.add('hidden');
+        document.getElementById('settingsModal').classList.remove('hidden');
+      });
       document.getElementById('closeSettingsBtn').addEventListener('click', () => document.getElementById('settingsModal').classList.add('hidden'));
-
       document.getElementById('settingsForm').addEventListener('submit', (e) => {
         e.preventDefault();
-        shop = {
-          name: document.getElementById('setShopName').value.trim(),
-          city: document.getElementById('setShopCity').value.trim(),
-          whatsapp: document.getElementById('setShopWhatsapp').value.trim(),
-          wave: document.getElementById('setWave').value.trim(),
-          orangeMoney: document.getElementById('setOrange').value.trim(),
-          tresorMoney: document.getElementById('setTresor').value.trim()
+        config = {
+          shopName: document.getElementById('cfgShopName').value.trim() || DEFAULT_CONFIG.shopName,
+          city: document.getElementById('cfgCity').value.trim() || DEFAULT_CONFIG.city,
+          wave: document.getElementById('cfgWave').value.trim(),
+          orange: document.getElementById('cfgOrange').value.trim(),
+          tresor: document.getElementById('cfgTresor').value.trim(),
+          managerWa: document.getElementById('cfgManagerWa').value.trim()
         };
-        saveShop();
+        saveJSON(KEY_CONFIG, config);
         renderHeader();
         document.getElementById('settingsModal').classList.add('hidden');
         showToast('Paramètres enregistrés !', 'success');
       });
 
       document.getElementById('restoreDemoBtn').addEventListener('click', () => {
-        shop = { ...DEFAULT_SHOP };
-        operations = createDemoOps();
-        saveShop();
-        saveOps();
+        ops = buildDemoOps();
+        saveJSON(KEY_OPS, ops);
         refreshAll();
         document.getElementById('settingsModal').classList.add('hidden');
-        showToast('Données de démo restaurées.', 'success');
+        showToast('Données de démo restaurées !', 'success');
       });
 
-      document.getElementById('clearAllDataBtn').addEventListener('click', () => {
-        operations = [];
-        saveOps();
+      document.getElementById('askResetAllBtn').addEventListener('click', () => document.getElementById('resetConfirmBox').classList.remove('hidden'));
+      document.getElementById('cancelResetAllBtn').addEventListener('click', () => document.getElementById('resetConfirmBox').classList.add('hidden'));
+      document.getElementById('confirmResetAllBtn').addEventListener('click', () => {
+        ops = [];
+        saveJSON(KEY_OPS, ops);
         refreshAll();
+        document.getElementById('resetConfirmBox').classList.add('hidden');
         document.getElementById('settingsModal').classList.add('hidden');
-        showToast('Caisse vidée (prêt pour livraison client).', 'warn');
+        showToast('Carnet remis à zéro !', 'info');
       });
     });
   </script>
