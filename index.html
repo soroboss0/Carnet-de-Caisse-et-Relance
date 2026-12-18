@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Carnet de Caisse & Relance Express</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Police Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --emerald-main: #059669;
+      --emerald-dark: #047857;
+      --gold-accent: #f59e0b;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Styles d'impression format ticket de caisse */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #receiptPrintArea,
+      #receiptPrintArea * {
+        visibility: visible;
+      }
+      #receiptPrintArea {
+        position: fixed;
+        top: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 80mm;
+        max-width: 100%;
+        background: #ffffff !important;
+        padding: 12px !important;
+        border: none !important;
+        box-shadow: none !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Conteneur Toast (remplace alert/confirm) -->
+  <div id="toastContainer" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[120] flex flex-col gap-2 w-[92%] max-w-sm pointer-events-none no-print"></div>
+
+  <!-- 1) EN-TÊTE -->
+  <header class="sticky top-0 z-40 bg-[#047857] text-white shadow-lg no-print">
+    <div class="max-w-5xl mx-auto px-3 sm:px-6 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-3 min-w-0">
+        <!-- Logo SVG inline -->
+        <div class="w-11 h-11 rounded-2xl bg-[#059669] border-2 border-[#f59e0b]/80 flex items-center justify-center shrink-0 shadow-md">
+          <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+            <path d="M9 10l2 2 4-4" stroke="#f59e0b"></path>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 id="headerShopName" class="text-sm sm:text-base font-extrabold tracking-tight truncate">
+            Boutique La Grâce
+          </h1>
+          <p id="headerMeta" class="text-[11px] sm:text-xs text-emerald-100 truncate">
+            Man, Côte d'Ivoire • Vendredi 18 décembre 2026
+          </p>
+        </div>
+      </div>
+
+      <button id="openSettingsBtn" type="button"
+        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-white text-xs sm:text-sm font-bold transition active:scale-95 shrink-0"
+        title="Paramètres">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+        <span class="hidden sm:inline">Paramètres</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-5xl mx-auto w-full px-3 sm:px-6 py-4 sm:py-6 space-y-5 no-print">
+
+    <!-- 2) TABLEAU DE BORD (KPIs) -->
+    <section aria-label="Tableau de bord du jour" class="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
+      <!-- Bloc Encaissé du jour + Détails paiements -->
+      <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Encaissé du jour</p>
+            <p id="kpiTodayTotal" class="text-2xl sm:text-3xl font-extrabold text-[#047857] mt-0.5">0 FCFA</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="kpiTodayOps" class="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-[#047857] text-xs font-bold">
+              0 opération(s)
+            </span>
+            <button id="closingWaBtn" type="button"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#f59e0b] hover:bg-amber-600 text-slate-950 text-xs font-extrabold shadow-sm transition active:scale-95">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+              </svg>
+              <span>Clôture du jour</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Détail par moyen de paiement -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-slate-100">
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-2.5">
+            <p class="text-[11px] font-semibold text-slate-500">Espèces</p>
+            <p id="kpiCash" class="text-xs sm:text-sm font-extrabold text-slate-900 mt-0.5">0 F</p>
+          </div>
+          <div class="rounded-xl bg-sky-50 border border-sky-200 p-2.5">
+            <p class="text-[11px] font-semibold text-sky-700">Wave</p>
+            <p id="kpiWave" class="text-xs sm:text-sm font-extrabold text-slate-900 mt-0.5">0 F</p>
+          </div>
+          <div class="rounded-xl bg-orange-50 border border-orange-200 p-2.5">
+            <p class="text-[11px] font-semibold text-orange-700">Orange Money</p>
+            <p id="kpiOrange" class="text-xs sm:text-sm font-extrabold text-slate-900 mt-0.5">0 F</p>
+          </div>
+          <div class="rounded-xl bg-amber-50 border border-amber-200 p-2.5">
+            <p class="text-[11px] font-semibold text-amber-800">Trésor Money</p>
+            <p id="kpiTresor" class="text-xs sm:text-sm font-extrabold text-slate-900 mt-0.5">0 F</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bloc Crédits en cours -->
+      <div class="bg-gradient-to-br from-[#047857] to-[#059669] text-white rounded-2xl p-4 shadow-md flex flex-col justify-between border border-emerald-400/20">
+        <div>
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-100">Crédits en cours</p>
+            <span class="w-2.5 h-2.5 rounded-full bg-[#f59e0b]"></span>
+          </div>
+          <p id="kpiCreditsTotal" class="text-2xl sm:text-3xl font-extrabold text-white mt-1">0 FCFA</p>
+        </div>
+        <div class="mt-3 pt-2.5 border-t border-white/20 flex items-center justify-between text-xs">
+          <span id="kpiCreditsCount" class="font-semibold text-emerald-50">0 client(s)</span>
+          <button id="goToCreditsBtn" type="button"
+            class="px-3 py-1 rounded-lg bg-[#f59e0b] hover:bg-amber-400 text-slate-950 font-extrabold transition">
+            Relancer
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3) NAVIGATION PAR 3 ONGLETS -->
+    <nav aria-label="Navigation principale" class="bg-white rounded-2xl border border-slate-200 p-1.5 shadow-sm grid grid-cols-3 gap-1.5">
+      <button type="button" data-tab="new" class="nav-tab py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 transition">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+        <span class="truncate">Nouvelle opération</span>
+      </button>
+      <button type="button" data-tab="credits" class="nav-tab py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 transition">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <polyline points="12 6 12 12 16 14"></polyline>
+        </svg>
+        <span class="truncate">Crédits</span>
+        <span id="creditsBadge" class="hidden sm:inline-flex px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#f59e0b] text-slate-950">0</span>
+      </button>
+      <button type="button" data-tab="history" class="nav-tab py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 transition">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+          <line x1="16" y1="13" x2="8" y2="13"></line>
+          <line x1="16" y1="17" x2="8" y2="17"></line>
+        </svg>
+        <span class="truncate">Historique</span>
+      </button>
+    </nav>
+
+    <!-- (a) ONGLET : NOUVELLE OPÉRATION -->
+    <section id="tab-new" class="tab-panel bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6">
+      <div class="mb-4">
+        <h2 class="text-base font-extrabold text-slate-900">Enregistrer une vente ou un crédit</h2>
+        <p class="text-xs text-slate-500">Le reçu ticket s'ouvre automatiquement après l'enregistrement.</p>
+      </div>
+
+      <form id="opForm" class="space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="opClient" class="block text-xs font-bold text-slate-700 mb-1">Nom du client *</label>
+            <input id="opClient" type="text" required placeholder="Ex: Koné Moussa"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#059669]/30 focus:border-[#059669]" />
+          </div>
+          <div>
+            <label for="opPhone" class="block text-xs font-bold text-slate-700 mb-1">Téléphone WhatsApp</label>
+            <input id="opPhone" type="tel" placeholder="Ex: 0701020304"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#059669]/30 focus:border-[#059669]" />
+          </div>
+          <div>
+            <label for="opDesc" class="block text-xs font-bold text-slate-700 mb-1">Description / Articles *</label>
+            <input id="opDesc" type="text" required placeholder="Ex: 2 sacs de riz, 1 bidon d'huile"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#059669]/30 focus:border-[#059669]" />
+          </div>
+          <div>
+            <label for="opAmount" class="block text-xs font-bold text-slate-700 mb-1">Montant (FCFA) *</label>
+            <input id="opAmount" type="number" min="1" step="1" required placeholder="Ex: 15000"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm font-extrabold text-[#047857] focus:outline-none focus:ring-2 focus:ring-[#059669]/30 focus:border-[#059669]" />
+          </div>
+        </div>
+
+        <!-- Statut Payé / À crédit -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
+          <div>
+            <p class="text-xs font-bold text-slate-700 mb-1.5">Statut de l'opération *</p>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" data-status="paid" class="status-btn py-2.5 rounded-xl border-2 text-xs font-extrabold transition">
+                Payé
+              </button>
+              <button type="button" data-status="credit" class="status-btn py-2.5 rounded-xl border-2 text-xs font-extrabold transition">
+                À crédit
+              </button>
+            </div>
+          </div>
+
+          <!-- Moyen de paiement si Payé -->
+          <div id="paymentMethodWrapper">
+            <label for="opMethod" class="block text-xs font-bold text-slate-700 mb-1.5">Moyen de paiement</label>
+            <select id="opMethod"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm font-semibold focus:outline-none focus:border-[#059669]">
+              <option value="Espèces">Espèces</option>
+              <option value="Wave">Wave</option>
+              <option value="Orange Money">Orange Money</option>
+              <option value="Trésor Money">Trésor Money</option>
+            </select>
+          </div>
+        </div>
+
+        <button type="submit"
+          class="w-full py-3.5 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-sm font-extrabold shadow-md transition active:scale-[0.99] flex items-center justify-center gap-2">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+          <span>Enregistrer et générer le reçu</span>
+        </button>
+      </form>
+    </section>
+
+    <!-- (b) ONGLET : CRÉDITS EN COURS -->
+    <section id="tab-credits" class="tab-panel hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-extrabold text-slate-900">Crédits en cours</h2>
+          <p class="text-xs text-slate-500">Relancez vos clients poliment sur WhatsApp en un clic.</p>
+        </div>
+        <span id="creditsTabSummary" class="px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-extrabold">
+          Total : 0 FCFA
+        </span>
+      </div>
+
+      <div id="creditsList" class="space-y-3"></div>
+      <div id="creditsEmpty" class="hidden text-center py-10 border border-dashed border-slate-300 rounded-2xl">
+        <p class="text-sm font-bold text-slate-700">Aucun crédit en cours 🎉</p>
+        <p class="text-xs text-slate-500 mt-0.5">Tous vos clients sont à jour de paiement.</p>
+      </div>
+    </section>
+
+    <!-- (c) ONGLET : HISTORIQUE & REÇUS -->
+    <section id="tab-history" class="tab-panel hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <div class="relative sm:col-span-1">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input id="histSearch" type="search" placeholder="Nom ou article..."
+            class="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm focus:outline-none focus:border-[#059669]" />
+        </div>
+        <select id="histStatusFilter" class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-semibold">
+          <option value="all">Tous les statuts</option>
+          <option value="paid">Payés uniquement</option>
+          <option value="credit">À crédit uniquement</option>
+        </select>
+        <select id="histMethodFilter" class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-semibold">
+          <option value="all">Tous les paiements</option>
+          <option value="Espèces">Espèces</option>
+          <option value="Wave">Wave</option>
+          <option value="Orange Money">Orange Money</option>
+          <option value="Trésor Money">Trésor Money</option>
+        </select>
+      </div>
+
+      <div id="historyList" class="space-y-2.5"></div>
+      <div id="historyEmpty" class="hidden text-center py-10 border border-dashed border-slate-300 rounded-2xl">
+        <p class="text-sm font-bold text-slate-700">Aucune opération trouvée</p>
+        <p class="text-xs text-slate-500 mt-0.5">Essayez un autre mot-clé ou réinitialisez les filtres.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="max-w-5xl mx-auto w-full px-4 py-5 text-center text-[11px] text-slate-400 no-print">
+    Carnet de Caisse & Relance Express • 100% hors ligne (données stockées localement sur cet appareil)
+  </footer>
+
+  <!-- ===================== MODALE : MARQUER PAYÉ ===================== -->
+  <div id="markPaidModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-[2px] no-print">
+    <div class="bg-white rounded-3xl w-full max-w-sm shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900">Encaisser ce crédit</h3>
+        <button id="closeMarkPaidBtn" type="button" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold">✕</button>
+      </div>
+      <div class="p-5 space-y-4">
+        <p id="markPaidInfo" class="text-xs sm:text-sm text-slate-700 bg-slate-50 border border-slate-200 rounded-xl p-3 font-medium"></p>
+        <div>
+          <label for="markPaidMethod" class="block text-xs font-bold text-slate-700 mb-1">Moyen de paiement reçu</label>
+          <select id="markPaidMethod" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm font-semibold">
+            <option value="Espèces">Espèces</option>
+            <option value="Wave">Wave</option>
+            <option value="Orange Money">Orange Money</option>
+            <option value="Trésor Money">Trésor Money</option>
+          </select>
+        </div>
+        <button id="confirmMarkPaidBtn" type="button"
+          class="w-full py-3 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-sm font-extrabold">
+          Confirmer le paiement
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== MODALE : CONFIRMATION SUPPRESSION ===================== -->
+  <div id="deleteModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-[2px] no-print">
+    <div class="bg-white rounded-3xl w-full max-w-sm shadow-2xl overflow-hidden p-5 space-y-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+            <path d="M10 11v6M14 11v6"></path>
+          </svg>
+        </div>
+        <div>
+          <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Supprimer cette opération ?</h3>
+          <p id="deleteModalInfo" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+      </div>
+      <div class="flex gap-2">
+        <button id="cancelDeleteBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">
+          Annuler
+        </button>
+        <button id="confirmDeleteBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">
+          Supprimer
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== MODALE : REÇU TICKET IMPRIMABLE ===================== -->
+  <div id="receiptModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-slate-900/65 backdrop-blur-[2px]">
+    <div class="bg-white rounded-3xl w-full max-w-md shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between no-print">
+        <h3 class="text-base font-extrabold text-slate-900">Reçu de caisse</h3>
+        <button id="closeReceiptBtn" type="button" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold">✕</button>
+      </div>
+
+      <!-- Zone ticket imprimable -->
+      <div id="receiptPrintArea" class="p-5">
+        <div class="rounded-2xl border-2 border-dashed border-slate-300 bg-white p-4 space-y-3 font-mono text-xs text-slate-800">
+          <div class="text-center border-b border-dashed border-slate-300 pb-2.5">
+            <p id="rcptShop" class="text-sm font-extrabold uppercase text-slate-900">BOUTIQUE</p>
+            <p id="rcptCity" class="text-[11px] text-slate-500"></p>
+            <p id="rcptNumbers" class="text-[10px] text-slate-500 mt-0.5"></p>
+          </div>
+          <div class="space-y-1">
+            <div class="flex justify-between"><span>REÇU N° :</span><span id="rcptId" class="font-bold"></span></div>
+            <div class="flex justify-between"><span>DATE :</span><span id="rcptDate"></span></div>
+            <div class="flex justify-between"><span>CLIENT :</span><span id="rcptClient" class="font-bold text-right"></span></div>
+            <div class="flex justify-between gap-2"><span>ARTICLE :</span><span id="rcptDesc" class="text-right"></span></div>
+            <div class="flex justify-between"><span>STATUT :</span><span id="rcptStatus" class="font-bold"></span></div>
+          </div>
+          <div class="border-t border-dashed border-slate-300 pt-2.5 flex justify-between items-center text-sm font-extrabold">
+            <span>TOTAL</span>
+            <span id="rcptAmount" class="text-[#047857]"></span>
+          </div>
+          <p class="text-center text-[10px] text-slate-400 pt-1">Merci pour votre confiance !</p>
+        </div>
+      </div>
+
+      <div class="px-5 pb-5 grid grid-cols-2 gap-2 no-print">
+        <button id="shareReceiptWaBtn" type="button"
+          class="py-2.5 px-3 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-bold">
+          Partager WhatsApp
+        </button>
+        <button id="printReceiptBtn" type="button"
+          class="py-2.5 px-3 rounded-xl bg-[#f59e0b] hover:bg-amber-600 text-slate-950 text-xs font-extrabold">
+          Imprimer Ticket
+        </button>
+        <button id="copyReceiptBtn" type="button"
+          class="col-span-2 py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">
+          Copier le texte du reçu
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== MODALE : PARAMÈTRES ===================== -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-[2px] no-print">
+    <div class="bg-white rounded-3xl w-full max-w-md max-h-[90vh] shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900">Paramètres de la boutique</h3>
+        <button id="closeSettingsBtn" type="button" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold">✕</button>
+      </div>
+
+      <form id="settingsForm" class="p-5 overflow-y-auto space-y-3.5">
+        <div>
+          <label for="cfgShopName" class="block text-xs font-bold text-slate-700 mb-1">Nom du commerce</label>
+          <input id="cfgShopName" type="text" required class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label for="cfgCity" class="block text-xs font-bold text-slate-700 mb-1">Ville / Quartier</label>
+          <input id="cfgCity" type="text" required class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-300 text-sm" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="cfgWave" class="block text-xs font-bold text-slate-700 mb-1">Numéro Wave</label>
+            <input id="cfgWave" type="text" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label for="cfgOrange" class="block text-xs font-bold text-slate-700 mb-1">Orange Money</label>
+            <input id="cfgOrange" type="text" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label for="cfgTresor" class="block text-xs font-bold text-slate-700 mb-1">Trésor Money</label>
+            <input id="cfgTresor" type="text" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label for="cfgManagerWa" class="block text-xs font-bold text-slate-700 mb-1">WhatsApp Gérant</label>
+            <input id="cfgManagerWa" type="text" placeholder="Ex: 0544327910" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-sm" />
+          </div>
+        </div>
+
+        <button type="submit"
+          class="w-full py-2.5 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-sm font-extrabold">
+          Enregistrer les paramètres
+        </button>
+
+        <div class="pt-3 border-t border-slate-200 space-y-2">
+          <button id="restoreDemoBtn" type="button"
+            class="w-full py-2 rounded-xl bg-amber-50 border border-amber-200 hover:bg-amber-100 text-amber-900 text-xs font-bold">
+            Restaurer les données de démo
+          </button>
+          <button id="askResetAllBtn" type="button"
+            class="w-full py-2 rounded-xl bg-rose-50 border border-rose-200 hover:bg-rose-100 text-rose-700 text-xs font-bold">
+            Tout remettre à zéro (livraison client)
+          </button>
+          <div id="resetConfirmBox" class="hidden rounded-xl bg-rose-50 border border-rose-300 p-3 space-y-2 text-xs text-rose-800">
+            <p class="font-bold">Effacer toutes les ventes et crédits ?</p>
+            <div class="flex gap-2">
+              <button id="confirmResetAllBtn" type="button" class="flex-1 py-2 rounded-lg bg-rose-600 text-white font-bold">Oui, effacer</button>
+              <button id="cancelResetAllBtn" type="button" class="flex-1 py-2 rounded-lg bg-white border border-rose-300 font-bold">Annuler</button>
+            </div>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================== LOGIQUE JAVASCRIPT ===================== -->
+  <script>
+    const KEY_CONFIG = 'ccre_config_v2';
+    const KEY_OPS = 'ccre_operations_v2';
+
+    const DEFAULT_CONFIG = {
+      shopName: 'Boutique La Grâce',
+      city: 'Man, Côte d\'Ivoire',
+      wave: '07 49 85 06 96',
+      orange: '07 49 85 06 96',
+      tresor: '07 49 85 06 96',
+      managerWa: '05 44 32 79 10'
+    };
+
+    function getTodayISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function getYesterdayISO() {
+      const d = new Date(Date.now() - 86400000);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function buildDemoOps() {
+      const t = getTodayISO();
+      const y = getYesterdayISO();
+      return [
+        { id: 'RC-204', date: t, client: 'Koné Moussa', phone: '0707123456', desc: '2 sacs de riz 25kg + bidon huile', amount: 34000, status: 'paid', method: 'Wave' },
+        { id: 'RC-203', date: t, client: 'Traoré Awa', phone: '0504987654', desc: '6 plats midi (Maquis)', amount: 15000, status: 'paid', method: 'Espèces' },
+        { id: 'RC-202', date: t, client: 'Yao Kouadio', phone: '0141223344', desc: 'Carton de lait & sucre', amount: 18500, status: 'credit', method: '' },
+        { id: 'RC-201', date: t, client: 'Diabaté Mariam', phone: '0758667788', desc: 'Pack boissons fraîches', amount: 9500, status: 'paid', method: 'Orange Money' },
+        { id: 'RC-200', date: y, client: 'Bamba Idrissa', phone: '0709445566', desc: 'Fournitures & quincaillerie', amount: 45000, status: 'credit', method: '' }
+      ];
+    }
+
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function saveJSON(key, val) {
+      try {
+        localStorage.setItem(key, JSON.stringify(val));
+      } catch {
+        showToast('Erreur de sauvegarde locale.', 'error');
+      }
+    }
+
+    let config = loadJSON(KEY_CONFIG, DEFAULT_CONFIG);
+    let ops = loadJSON(KEY_OPS, null);
+    if (!Array.isArray(ops)) {
+      ops = buildDemoOps();
+      saveJSON(KEY_OPS, ops);
+    }
+
+    let currentTab = 'new';
+    let formStatus = 'paid';
+    let pendingPaidId = null;
+    let pendingDeleteId = null;
+    let activeReceipt = null;
+
+    function formatFCFA(n) {
+      return `${Number(n || 0).toLocaleString('fr-FR')} FCFA`;
+    }
+
+    function formatShortF(n) {
+      return `${Number(n || 0).toLocaleString('fr-FR')} F`;
+    }
+
+    function formatDateFR(iso) {
+      if (!iso) return '';
+      const [y, m, d] = iso.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function getTodayReadable() {
+      return new Date().toLocaleDateString('fr-FR', {
+        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+      });
+    }
+
+    function normalizeWa(phone) {
+      const d = String(phone || '').replace(/\D/g, '');
+      if (!d) return '';
+      if (d.startsWith('225')) return d;
+      return d.length === 10 ? `225${d}` : d;
+    }
+
+    function copyText(text, msg = 'Copié !') {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(msg, 'success');
+      } catch {
+        showToast('Copie impossible.', 'error');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function showToast(msg, type = 'info') {
+      const box = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const cls = type === 'success'
+        ? 'bg-[#047857] text-white'
+        : type === 'error'
+          ? 'bg-rose-600 text-white'
+          : 'bg-slate-900 text-white';
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl text-xs font-bold shadow-lg text-center transition-opacity ${cls}`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 250);
+      }, 2600);
+    }
+
+    function renderHeader() {
+      document.getElementById('headerShopName').textContent = config.shopName;
+      document.getElementById('headerMeta').textContent = `${config.city} • ${getTodayReadable()}`;
+    }
+
+    function renderKPIs() {
+      const today = getTodayISO();
+      const todayOps = ops.filter(o => o.date === today);
+      const todayPaid = todayOps.filter(o => o.status === 'paid');
+      const sumMethod = (m) => todayPaid.filter(o => o.method === m).reduce((s, o) => s + Number(o.amount), 0);
+
+      const cash = sumMethod('Espèces');
+      const wave = sumMethod('Wave');
+      const orange = sumMethod('Orange Money');
+      const tresor = sumMethod('Trésor Money');
+      const totalIn = cash + wave + orange + tresor;
+
+      const openCredits = ops.filter(o => o.status === 'credit');
+      const totalCredits = openCredits.reduce((s, o) => s + Number(o.amount), 0);
+
+      document.getElementById('kpiTodayTotal').textContent = formatFCFA(totalIn);
+      document.getElementById('kpiTodayOps').textContent = `${todayOps.length} opération(s)`;
+      document.getElementById('kpiCash').textContent = formatShortF(cash);
+      document.getElementById('kpiWave').textContent = formatShortF(wave);
+      document.getElementById('kpiOrange').textContent = formatShortF(orange);
+      document.getElementById('kpiTresor').textContent = formatShortF(tresor);
+      document.getElementById('kpiCreditsTotal').textContent = formatFCFA(totalCredits);
+      document.getElementById('kpiCreditsCount').textContent = `${openCredits.length} client(s)`;
+      document.getElementById('creditsBadge').textContent = openCredits.length;
+      document.getElementById('creditsTabSummary').textContent = `Total : ${formatFCFA(totalCredits)}`;
+    }
+
+    function renderTabs() {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${currentTab}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const active = btn.dataset.tab === currentTab;
+        btn.className = active
+          ? 'nav-tab py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 bg-[#059669] text-white shadow-sm transition'
+          : 'nav-tab py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100 transition';
+      });
+    }
+
+    function renderStatusButtons() {
+      document.querySelectorAll('.status-btn').forEach(btn => {
+        const active = btn.dataset.status === formStatus;
+        if (btn.dataset.status === 'paid') {
+          btn.className = active
+            ? 'status-btn py-2.5 rounded-xl border-2 border-[#059669] bg-[#059669] text-white text-xs font-extrabold'
+            : 'status-btn py-2.5 rounded-xl border-2 border-slate-200 bg-slate-50 text-slate-700 text-xs font-bold';
+        } else {
+          btn.className = active
+            ? 'status-btn py-2.5 rounded-xl border-2 border-[#f59e0b] bg-[#f59e0b] text-slate-950 text-xs font-extrabold'
+            : 'status-btn py-2.5 rounded-xl border-2 border-slate-200 bg-slate-50 text-slate-700 text-xs font-bold';
+        }
+      });
+      document.getElementById('paymentMethodWrapper').classList.toggle('hidden', formStatus !== 'paid');
+    }
+
+    function renderCredits() {
+      const container = document.getElementById('creditsList');
+      const empty = document.getElementById('creditsEmpty');
+      const list = ops.filter(o => o.status === 'credit');
+
+      if (list.length === 0) {
+        container.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      container.innerHTML = list.map(o => `
+        <article class="rounded-2xl border border-amber-200 bg-amber-50/50 p-4 space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <h3 class="text-sm sm:text-base font-extrabold text-slate-900 truncate">${o.client}</h3>
+              <p class="text-xs text-slate-600 mt-0.5">${o.desc}</p>
+              <p class="text-[11px] text-slate-500 mt-1">${o.id} • ${formatDateFR(o.date)} ${o.phone ? `• ${o.phone}` : ''}</p>
+            </div>
+            <p class="text-base sm:text-lg font-extrabold text-amber-800 shrink-0">${formatFCFA(o.amount)}</p>
+          </div>
+          <div class="flex flex-wrap gap-2 pt-2 border-t border-amber-200/70">
+            <button type="button" data-action="remind" data-id="${o.id}"
+              class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl bg-[#f59e0b] hover:bg-amber-600 text-slate-950 text-xs font-extrabold transition">
+              Relance WhatsApp
+            </button>
+            <button type="button" data-action="mark-paid" data-id="${o.id}"
+              class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-extrabold transition">
+              Marquer payé
+            </button>
+            <button type="button" data-action="receipt" data-id="${o.id}"
+              class="px-3 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-bold">
+              Reçu
+            </button>
+          </div>
+        </article>
+      `).join('');
+
+      container.querySelectorAll('[data-action]').forEach(btn => {
+        btn.addEventListener('click', () => handleAction(btn.dataset.action, btn.dataset.id));
+      });
+    }
+
+    function renderHistory() {
+      const container = document.getElementById('historyList');
+      const empty = document.getElementById('historyEmpty');
+      const q = document.getElementById('histSearch').value.trim().toLowerCase();
+      const sFilter = document.getElementById('histStatusFilter').value;
+      const mFilter = document.getElementById('histMethodFilter').value;
+
+      const list = ops.filter(o => {
+        if (sFilter !== 'all' && o.status !== sFilter) return false;
+        if (mFilter !== 'all' && o.method !== mFilter) return false;
+        if (!q) return true;
+        return o.client.toLowerCase().includes(q) || o.desc.toLowerCase().includes(q) || o.id.toLowerCase().includes(q);
+      });
+
+      if (list.length === 0) {
+        container.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      container.innerHTML = list.map(o => `
+        <article class="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-sm font-extrabold text-slate-900 truncate">${o.client}</span>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                o.status === 'paid' ? 'bg-emerald-100 text-[#047857]' : 'bg-amber-100 text-amber-900'
+              }">
+                ${o.status === 'paid' ? o.method : 'À crédit'}
+              </span>
+            </div>
+            <p class="text-xs text-slate-600 mt-0.5">${o.desc}</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">${o.id} • ${formatDateFR(o.date)}</p>
+          </div>
+          <div class="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+            <span class="text-sm sm:text-base font-extrabold ${o.status === 'paid' ? 'text-[#047857]' : 'text-amber-800'}">
+              ${formatFCFA(o.amount)}
+            </span>
+            <button type="button" data-action="receipt" data-id="${o.id}"
+              class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-bold">
+              Reçu
+            </button>
+            <button type="button" data-action="delete" data-id="${o.id}"
+              class="px-2.5 py-1.5 rounded-lg bg-white border border-rose-200 hover:bg-rose-50 text-rose-600 text-xs font-bold"
+              title="Supprimer">
+              Suppr.
+            </button>
+          </div>
+        </article>
+      `).join('');
+
+      container.querySelectorAll('[data-action]').forEach(btn => {
+        btn.addEventListener('click', () => handleAction(btn.dataset.action, btn.dataset.id));
+      });
+    }
+
+    function handleAction(action, id) {
+      const op = ops.find(o => o.id === id);
+      if (!op) return;
+
+      if (action === 'remind') {
+        const wa = normalizeWa(op.phone);
+        const text = [
+          `Bonjour ${op.client},`,
+          `Petit rappel amical de *${config.shopName}* pour votre solde de *${formatFCFA(op.amount)}* (${op.desc}) du ${formatDateFR(op.date)}.`,
+          `Paiement possible via Wave (${config.wave}) ou Orange Money (${config.orange}).`,
+          `Merci pour votre confiance !`
+        ].join('\n');
+        const url = wa ? `https://wa.me/${wa}?text=${encodeURIComponent(text)}` : `https://wa.me/?text=${encodeURIComponent(text)}`;
+        window.open(url, '_blank', 'noopener,noreferrer');
+      } else if (action === 'mark-paid') {
+        pendingPaidId = id;
+        document.getElementById('markPaidInfo').textContent = `${op.client} — ${op.desc} (${formatFCFA(op.amount)})`;
+        document.getElementById('markPaidModal').classList.remove('hidden');
+      } else if (action === 'receipt') {
+        openReceiptModal(op);
+      } else if (action === 'delete') {
+        pendingDeleteId = id;
+        document.getElementById('deleteModalInfo').textContent = `${op.client} (${formatFCFA(op.amount)})`;
+        document.getElementById('deleteModal').classList.remove('hidden');
+      }
+    }
+
+    function buildReceiptText(op) {
+      return [
+        `REÇU — *${config.shopName}* (${config.city})`,
+        `N° : ${op.id}`,
+        `Date : ${formatDateFR(op.date)}`,
+        `Client : ${op.client}`,
+        `Article : ${op.desc}`,
+        `Statut : ${op.status === 'paid' ? `PAYÉ (${op.method})` : 'À CRÉDIT'}`,
+        `*TOTAL : ${formatFCFA(op.amount)}*`,
+        `Wave : ${config.wave} | OM : ${config.orange}`,
+        `Merci pour votre confiance !`
+      ].join('\n');
+    }
+
+    function openReceiptModal(op) {
+      activeReceipt = op;
+      document.getElementById('rcptShop').textContent = config.shopName;
+      document.getElementById('rcptCity').textContent = config.city;
+      document.getElementById('rcptNumbers').textContent = `Wave: ${config.wave} • OM: ${config.orange}`;
+      document.getElementById('rcptId').textContent = op.id;
+      document.getElementById('rcptDate').textContent = formatDateFR(op.date);
+      document.getElementById('rcptClient').textContent = op.client;
+      document.getElementById('rcptDesc').textContent = op.desc;
+      document.getElementById('rcptStatus').textContent = op.status === 'paid' ? `PAYÉ (${op.method})` : 'À CRÉDIT';
+      document.getElementById('rcptStatus').className = op.status === 'paid' ? 'font-bold text-[#047857]' : 'font-bold text-amber-700';
+      document.getElementById('rcptAmount').textContent = formatFCFA(op.amount);
+      document.getElementById('receiptModal').classList.remove('hidden');
+    }
+
+    function openClosingWhatsApp() {
+      const today = getTodayISO();
+      const todayOps = ops.filter(o => o.date === today);
+      const todayPaid = todayOps.filter(o => o.status === 'paid');
+      const sumMethod = (m) => todayPaid.filter(o => o.method === m).reduce((s, o) => s + Number(o.amount), 0);
+      const cash = sumMethod('Espèces');
+      const wave = sumMethod('Wave');
+      const orange = sumMethod('Orange Money');
+      const tresor = sumMethod('Trésor Money');
+      const totalIn = cash + wave + orange + tresor;
+      const credits = ops.filter(o => o.status === 'credit').reduce((s, o) => s + Number(o.amount), 0);
+
+      const text = [
+        `*CLÔTURE DU JOUR — ${config.shopName}*`,
+        `Date : ${formatDateFR(today)}`,
+        `Opérations du jour : ${todayOps.length}`,
+        `---`,
+        `Espèces : ${formatFCFA(cash)}`,
+        `Wave : ${formatFCFA(wave)}`,
+        `Orange Money : ${formatFCFA(orange)}`,
+        `Trésor Money : ${formatFCFA(tresor)}`,
+        `*TOTAL ENCAISSÉ : ${formatFCFA(totalIn)}*`,
+        `Crédits en cours (global) : ${formatFCFA(credits)}`
+      ].join('\n');
+
+      const wa = normalizeWa(config.managerWa);
+      const url = wa ? `https://wa.me/${wa}?text=${encodeURIComponent(text)}` : `https://wa.me/?text=${encodeURIComponent(text)}`;
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+
+    function refreshAll() {
+      renderHeader();
+      renderKPIs();
+      renderTabs();
+      renderStatusButtons();
+      renderCredits();
+      renderHistory();
+    }
+
+    // Initialisation des événements
+    window.addEventListener('DOMContentLoaded', () => {
+      refreshAll();
+
+      // Navigation onglets
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentTab = btn.dataset.tab;
+          renderTabs();
+        });
+      });
+      document.getElementById('goToCreditsBtn').addEventListener('click', () => {
+        currentTab = 'credits';
+        renderTabs();
+      });
+
+      // Statut formulaire
+      document.querySelectorAll('.status-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          formStatus = btn.dataset.status;
+          renderStatusButtons();
+        });
+      });
+
+      // Clôture du jour WhatsApp
+      document.getElementById('closingWaBtn').addEventListener('click', openClosingWhatsApp);
+
+      // Enregistrement nouvelle opération + ouverture auto du reçu
+      document.getElementById('opForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const client = document.getElementById('opClient').value.trim();
+        const phone = document.getElementById('opPhone').value.trim();
+        const desc = document.getElementById('opDesc').value.trim();
+        const amount = Number(document.getElementById('opAmount').value || 0);
+        if (!client || !desc || amount <= 0) {
+          showToast('Veuillez remplir les champs obligatoires.', 'error');
+          return;
+        }
+        const newOp = {
+          id: `RC-${String(Date.now()).slice(-4)}`,
+          date: getTodayISO(),
+          client,
+          phone,
+          desc,
+          amount,
+          status: formStatus,
+          method: formStatus === 'paid' ? document.getElementById('opMethod').value : ''
+        };
+        ops.unshift(newOp);
+        saveJSON(KEY_OPS, ops);
+        e.target.reset();
+        refreshAll();
+        showToast(formStatus === 'paid' ? 'Vente enregistrée !' : 'Crédit enregistré !', 'success');
+        openReceiptModal(newOp);
+      });
+
+      // Filtres Historique
+      document.getElementById('histSearch').addEventListener('input', renderHistory);
+      document.getElementById('histStatusFilter').addEventListener('change', renderHistory);
+      document.getElementById('histMethodFilter').addEventListener('change', renderHistory);
+
+      // Modale Marquer payé
+      document.getElementById('closeMarkPaidBtn').addEventListener('click', () => document.getElementById('markPaidModal').classList.add('hidden'));
+      document.getElementById('confirmMarkPaidBtn').addEventListener('click', () => {
+        const target = ops.find(o => o.id === pendingPaidId);
+        if (target) {
+          target.status = 'paid';
+          target.method = document.getElementById('markPaidMethod').value;
+          saveJSON(KEY_OPS, ops);
+          refreshAll();
+          showToast('Crédit encaissé !', 'success');
+        }
+        document.getElementById('markPaidModal').classList.add('hidden');
+      });
+
+      // Modale Suppression
+      document.getElementById('cancelDeleteBtn').addEventListener('click', () => document.getElementById('deleteModal').classList.add('hidden'));
+      document.getElementById('confirmDeleteBtn').addEventListener('click', () => {
+        ops = ops.filter(o => o.id !== pendingDeleteId);
+        saveJSON(KEY_OPS, ops);
+        refreshAll();
+        document.getElementById('deleteModal').classList.add('hidden');
+        showToast('Opération supprimée.', 'info');
+      });
+
+      // Modale Reçu
+      document.getElementById('closeReceiptBtn').addEventListener('click', () => document.getElementById('receiptModal').classList.add('hidden'));
+      document.getElementById('printReceiptBtn').addEventListener('click', () => window.print());
+      document.getElementById('copyReceiptBtn').addEventListener('click', () => {
+        if (activeReceipt) copyText(buildReceiptText(activeReceipt), 'Reçu copié !');
+      });
+      document.getElementById('shareReceiptWaBtn').addEventListener('click', () => {
+        if (!activeReceipt) return;
+        const wa = normalizeWa(activeReceipt.phone);
+        const text = buildReceiptText(activeReceipt);
+        const url = wa ? `https://wa.me/${wa}?text=${encodeURIComponent(text)}` : `https://wa.me/?text=${encodeURIComponent(text)}`;
+        window.open(url, '_blank', 'noopener,noreferrer');
+      });
+
+      // Modale Paramètres
+      document.getElementById('openSettingsBtn').addEventListener('click', () => {
+        document.getElementById('cfgShopName').value = config.shopName;
+        document.getElementById('cfgCity').value = config.city;
+        document.getElementById('cfgWave').value = config.wave;
+        document.getElementById('cfgOrange').value = config.orange;
+        document.getElementById('cfgTresor').value = config.tresor;
+        document.getElementById('cfgManagerWa').value = config.managerWa;
+        document.getElementById('resetConfirmBox').classList.add('hidden');
+        document.getElementById('settingsModal').classList.remove('hidden');
+      });
+      document.getElementById('closeSettingsBtn').addEventListener('click', () => document.getElementById('settingsModal').classList.add('hidden'));
+      document.getElementById('settingsForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        config = {
+          shopName: document.getElementById('cfgShopName').value.trim() || DEFAULT_CONFIG.shopName,
+          city: document.getElementById('cfgCity').value.trim() || DEFAULT_CONFIG.city,
+          wave: document.getElementById('cfgWave').value.trim(),
+          orange: document.getElementById('cfgOrange').value.trim(),
+          tresor: document.getElementById('cfgTresor').value.trim(),
+          managerWa: document.getElementById('cfgManagerWa').value.trim()
+        };
+        saveJSON(KEY_CONFIG, config);
+        renderHeader();
+        document.getElementById('settingsModal').classList.add('hidden');
+        showToast('Paramètres enregistrés !', 'success');
+      });
+
+      document.getElementById('restoreDemoBtn').addEventListener('click', () => {
+        ops = buildDemoOps();
+        saveJSON(KEY_OPS, ops);
+        refreshAll();
+        document.getElementById('settingsModal').classList.add('hidden');
+        showToast('Données de démo restaurées !', 'success');
+      });
+
+      document.getElementById('askResetAllBtn').addEventListener('click', () => document.getElementById('resetConfirmBox').classList.remove('hidden'));
+      document.getElementById('cancelResetAllBtn').addEventListener('click', () => document.getElementById('resetConfirmBox').classList.add('hidden'));
+      document.getElementById('confirmResetAllBtn').addEventListener('click', () => {
+        ops = [];
+        saveJSON(KEY_OPS, ops);
+        refreshAll();
+        document.getElementById('resetConfirmBox').classList.add('hidden');
+        document.getElementById('settingsModal').classList.add('hidden');
+        showToast('Carnet remis à zéro !', 'info');
+      });
+    });
+  </script>
+</body>
+</html>
